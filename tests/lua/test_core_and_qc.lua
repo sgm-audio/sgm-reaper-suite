@@ -461,6 +461,353 @@ run_test("WorkerClient: Remote HTTPS mode uses curl -K with ExtState Bearer toke
   assert_true(log_text:find(secret, 1, true) == nil, "Bearer token NEVER written to diagnostics log")
 end)
 
+run_test("WorkerClient: DRIFT-02 remote master forwards target_lufs/ceiling, downloads master.wav & rewrites paths",
+function()
+  local tmp_res = make_temp_dir("sgm_remote_master")
+  local r = mock.new({ os = "Other", resource_path = tmp_res, start_time = 250.0 })
+  local core = load_core(r)
+  local secret = "sgm_remote_master_secret_111"
+  local completed = nil
+  local submit_cmd = nil
+  local downloaded_urls = {}
+
+  r._on_exec = function(cmd, timeout)
+    assert_eq(timeout, -1, "remote master curl ExecProcess MUST be non-blocking (-1)")
+    assert_true(cmd:find(secret, 1, true) == nil, "Bearer token MUST NOT appear in curl command line")
+    local out_path = cmd:match('%-o "([^"]+)"')
+    local done_path = cmd:match('touch "([^"]+)"')
+    if out_path and out_path:find("submit_resp.json", 1, true) then
+      submit_cmd = cmd
+      write_file(out_path, '{"job_id":"master-r01","state":"queued","progress_pct":0,"stage":"queued",'
+        .. '"pid":201,"heartbeat_ts":251.0,"outputs":{},"error":null}')
+    elseif out_path and out_path:find("status.json", 1, true) then
+      write_file(out_path, '{"job_id":"master-r01","state":"done","progress_pct":100,"stage":"done",'
+        .. '"pid":201,"heartbeat_ts":252.0,"outputs":{'
+        .. '"output_wav":"/srv/remote_gpu/jobs/master-r01/master.wav",'
+        .. '"receipt_json":"/srv/remote_gpu/jobs/master-r01/receipt.json",'
+        .. '"files":["master.wav","receipt.json"]},"error":null}')
+    elseif out_path and out_path:find("receipt.json", 1, true) then
+      downloaded_urls[#downloaded_urls + 1] = cmd
+      write_file(out_path, '{"schema_version":"1.0.0","profile":"Modern_Metal",'
+        .. '"output_wav":"/srv/remote_gpu/jobs/master-r01/master.wav",'
+        .. '"sample_count_match":true,"sample_rate":48000,'
+        .. '"input_metrics":{"lufs_i":-14.0,"true_peak_dbtp":-1.5},'
+        .. '"output_metrics":{"lufs_i":-8.5,"true_peak_dbtp":-0.5}}')
+    elseif out_path and out_path:find("master.wav", 1, true) then
+      downloaded_urls[#downloaded_urls + 1] = cmd
+      write_file(out_path, "RIFF....WAVEfmt ")
+    end
+    if done_path then
+      write_file(done_path, "200")
+    end
+    return "0"
+  end
+
+  local job_dir = nil
+  with_reaper(r, function()
+    core.set_config("remote_url", "https://gpu.sgm-audio.dev")
+    core.set_config("api_token", secret)
+    local handle = core.worker.submit_remote_job({
+      op = "master",
+      input_wav = "/tmp/mix.wav",
+      profile = "Modern_Metal",
+      target_lufs = -8.5,
+      true_peak_ceiling_dbtp = -0.5,
+      slice_start_sec = 1.25,
+      slice_len_sec = 4.0,
+      on_complete = function(st, receipt) completed = { status = st, receipt = receipt } end,
+      on_error = function(e) error("remote master error: " .. tostring(e)) end,
+    })
+    job_dir = handle.job_dir
+    mock.drain_defer(r, 80, function(_step, rr) rr._now = rr._now + 0.5 end)
+  end)
+
+  assert_true(submit_cmd ~= nil, "POST /jobs/master executed")
+  assert_true(submit_cmd:find('profile=Modern_Metal', 1, true) ~= nil, "profile forwarded on POST /jobs/master")
+  assert_true(submit_cmd:find('target_lufs=-8.5', 1, true) ~= nil, "target_lufs forwarded on POST /jobs/master")
+  assert_true(
+    submit_cmd:find('true_peak_ceiling_dbtp=-0.5', 1, true) ~= nil,
+    "true_peak_ceiling_dbtp forwarded on POST /jobs/master"
+  )
+  assert_true(submit_cmd:find('slice_start_sec=1.25', 1, true) ~= nil, "slice_start_sec forwarded")
+  assert_true(submit_cmd:find('slice_len_sec=4.0', 1, true) ~= nil, "slice_len_sec forwarded")
+
+  assert_true(completed ~= nil, "remote master completed")
+  local expected_wav = job_dir .. "/master.wav"
+  local expected_receipt = job_dir .. "/receipt.json"
+  assert_true(read_file(expected_wav) ~= nil, "master.wav downloaded into local job_dir")
+  assert_eq(completed.status.outputs.output_wav, expected_wav, "status.outputs.output_wav rewritten to local path")
+  assert_eq(
+    completed.status.outputs.receipt_json,
+    expected_receipt,
+    "status.outputs.receipt_json rewritten to local path"
+  )
+  assert_eq(completed.receipt.output_wav, expected_wav, "receipt.output_wav rewritten to local path")
+  local disk_receipt = read_file(expected_receipt) or ""
+  assert_true(
+    disk_receipt:find("/srv/remote_gpu", 1, true) == nil,
+    "local receipt.json must not retain remote server path"
+  )
+  assert_eq(read_file(job_dir .. "/.curl_auth.cfg"), nil, "auth cfg cleaned up after remote master completion")
+end)
+
+run_test("WorkerClient: DRIFT-02 remote split downloads all 4 stem WAVs and rewrites status/receipt paths", function()
+  local tmp_res = make_temp_dir("sgm_remote_split")
+  local r = mock.new({ os = "Other", resource_path = tmp_res, start_time = 260.0 })
+  local core = load_core(r)
+  local secret = "sgm_remote_split_secret_222"
+  local completed = nil
+  local downloaded_files = {}
+
+  r._on_exec = function(cmd, timeout)
+    assert_eq(timeout, -1, "remote split curl ExecProcess MUST be non-blocking (-1)")
+    assert_true(cmd:find(secret, 1, true) == nil, "Bearer token MUST NOT appear in curl command line")
+    local out_path = cmd:match('%-o "([^"]+)"')
+    local done_path = cmd:match('touch "([^"]+)"')
+    if out_path and out_path:find("submit_resp.json", 1, true) then
+      write_file(out_path, '{"job_id":"split-r01","state":"queued","progress_pct":0,"stage":"queued",'
+        .. '"pid":301,"heartbeat_ts":261.0,"outputs":{},"error":null}')
+    elseif out_path and out_path:find("status.json", 1, true) then
+      write_file(out_path, '{"job_id":"split-r01","state":"done","progress_pct":100,"stage":"done",'
+        .. '"pid":301,"heartbeat_ts":262.0,"outputs":{'
+        .. '"receipt_json":"/srv/remote_gpu/jobs/split-r01/receipt.json",'
+        .. '"stems":{'
+        .. '"drums":"/srv/remote_gpu/jobs/split-r01/stem_drums.wav",'
+        .. '"bass":"/srv/remote_gpu/jobs/split-r01/stem_bass.wav",'
+        .. '"vocals":"/srv/remote_gpu/jobs/split-r01/stem_vocals.wav",'
+        .. '"other":"/srv/remote_gpu/jobs/split-r01/stem_other.wav"},'
+        .. '"files":["stem_drums.wav","stem_bass.wav","stem_vocals.wav","stem_other.wav","receipt.json"]}'
+        .. ',"error":null}')
+    elseif out_path and out_path:find("receipt.json", 1, true) then
+      downloaded_files["receipt.json"] = true
+      write_file(out_path, '{"schema_version":"1.0.0","op":"split","sample_rate":48000,"input_frames":96000,'
+        .. '"stems":{'
+        .. '"drums":"/srv/remote_gpu/jobs/split-r01/stem_drums.wav",'
+        .. '"bass":"/srv/remote_gpu/jobs/split-r01/stem_bass.wav",'
+        .. '"vocals":"/srv/remote_gpu/jobs/split-r01/stem_vocals.wav",'
+        .. '"other":"/srv/remote_gpu/jobs/split-r01/stem_other.wav"}}')
+    elseif out_path and out_path:match("stem_[a-z]+%.wav$") then
+      local fname = out_path:match("([^/]+)$")
+      downloaded_files[fname] = true
+      assert_true(
+        cmd:find("/jobs/split-r01/files/" .. fname, 1, true) ~= nil,
+        "stem downloaded from /jobs/{id}/files/" .. fname
+      )
+      write_file(out_path, "RIFF....WAVEfmt ")
+    end
+    if done_path then
+      write_file(done_path, "200")
+    end
+    return "0"
+  end
+
+  local job_dir = nil
+  with_reaper(r, function()
+    core.set_config("remote_url", "https://gpu.sgm-audio.dev")
+    core.set_config("api_token", secret)
+    local handle = core.worker.submit_remote_job({
+      op = "split",
+      input_wav = "/tmp/mix.wav",
+      on_complete = function(st, receipt) completed = { status = st, receipt = receipt } end,
+      on_error = function(e) error("remote split error: " .. tostring(e)) end,
+    })
+    job_dir = handle.job_dir
+    mock.drain_defer(r, 120, function(_step, rr) rr._now = rr._now + 0.5 end)
+  end)
+
+  assert_true(completed ~= nil, "remote split completed")
+  local stems = { "drums", "bass", "vocals", "other" }
+  for i = 1, #stems do
+    local s = stems[i]
+    local fname = "stem_" .. s .. ".wav"
+    local expected_local = job_dir .. "/" .. fname
+    assert_true(downloaded_files[fname], fname .. " must be downloaded via GET /jobs/{id}/files/{name}")
+    assert_true(read_file(expected_local) ~= nil, fname .. " must exist in local job_dir")
+    assert_eq(completed.status.outputs.stems[s], expected_local, "status stem path rewritten for " .. s)
+    assert_eq(completed.receipt.stems[s], expected_local, "receipt stem path rewritten for " .. s)
+  end
+  assert_eq(read_file(job_dir .. "/.curl_auth.cfg"), nil, "auth cfg cleaned up after remote split completion")
+end)
+
+run_test("WorkerClient: DRIFT-02 remote cancel defers auth_cfg cleanup until async DELETE finishes", function()
+  -- Subcase 1: POSIX async cancel keeps auth_cfg alive until delete.done appears
+  local tmp_posix = make_temp_dir("sgm_remote_cancel_posix")
+  local r = mock.new({ os = "Other", resource_path = tmp_posix, start_time = 300.0 })
+  local core = load_core(r)
+  local secret = "sgm_cancel_race_secret_333"
+  local delete_cmd = nil
+  local delete_done_path = nil
+
+  r._on_exec = function(cmd, timeout)
+    assert_eq(timeout, -1, "cancel curl ExecProcess MUST be non-blocking (-1)")
+    assert_true(cmd:find(secret, 1, true) == nil, "Bearer token MUST NOT appear in cancel curl cmdline")
+    local out_path = cmd:match('%-o "([^"]+)"')
+    local done_path = cmd:match('touch "([^"]+)"')
+    if out_path and out_path:find("submit_resp.json", 1, true) then
+      write_file(out_path, '{"job_id":"split-cancel01","state":"queued","progress_pct":0,"stage":"queued",'
+        .. '"pid":401,"heartbeat_ts":301.0,"outputs":{},"error":null}')
+      if done_path then write_file(done_path, "200") end
+    elseif cmd:find("-X DELETE", 1, true) then
+      -- Simulate async DELETE still in-flight: do NOT touch delete.done yet
+      delete_cmd = cmd
+      delete_done_path = done_path
+    elseif out_path and out_path:find("status.json", 1, true) then
+      write_file(out_path, '{"job_id":"split-cancel01","state":"running","progress_pct":25,"stage":"separating",'
+        .. '"pid":401,"heartbeat_ts":302.0,"outputs":{},"error":null}')
+      if done_path then write_file(done_path, "200") end
+    end
+    return "0"
+  end
+
+  local job_dir = nil
+  local auth_cfg_path = nil
+  with_reaper(r, function()
+    core.set_config("remote_url", "https://gpu.sgm-audio.dev")
+    core.set_config("api_token", secret)
+    local handle = core.worker.submit_remote_job({
+      op = "split",
+      input_wav = "/tmp/mix.wav",
+      on_complete = function() error("cancelled job must not complete") end,
+      on_error = function() end,
+    })
+    job_dir = handle.job_dir
+    auth_cfg_path = job_dir .. "/.curl_auth.cfg"
+
+    -- Pump two defer ticks so submit completes and remote_job_id is populated
+    for _ = 1, 2 do
+      local fn = table.remove(r._defer_queue, 1)
+      if fn then fn() end
+    end
+    assert_eq(handle.remote_job_id, "split-cancel01", "remote_job_id acquired before cancel")
+
+    handle.cancel("user_cancel")
+    assert_true(delete_cmd ~= nil, "async DELETE launched")
+    assert_true(delete_cmd:find("-K", 1, true) ~= nil, "DELETE uses -K auth_cfg")
+    assert_true(
+      delete_cmd:find("rm -f", 1, true) ~= nil,
+      "POSIX async DELETE command removes auth_cfg only after curl exits"
+    )
+    assert_true(
+      read_file(auth_cfg_path) ~= nil,
+      "auth_cfg MUST NOT be deleted synchronously before async DELETE finishes"
+    )
+
+    -- Pump 2 ticks while DELETE is still in-flight (delete.done missing): auth_cfg must remain
+    for _ = 1, 2 do
+      r._now = r._now + 0.5
+      local fn = table.remove(r._defer_queue, 1)
+      if fn then fn() end
+    end
+    assert_true(read_file(auth_cfg_path) ~= nil, "auth_cfg must remain while delete.done is absent")
+
+    -- Simulate async DELETE finishing by writing delete.done
+    assert_true(delete_done_path ~= nil, "delete.done sentinel path present")
+    write_file(delete_done_path, "0")
+    mock.drain_defer(r, 20, function(_step, rr) rr._now = rr._now + 0.5 end)
+  end)
+  assert_eq(read_file(auth_cfg_path), nil, "auth_cfg MUST be cleaned up once async DELETE finishes")
+
+  -- Subcase 2: Windows hidden VBS waits for curl.exe (True) before deleting auth_cfg, and atexit preserves it
+  local tmp_win = make_temp_dir("sgm_remote_cancel_win")
+  local rw = mock.new({ os = "Win64", app_version = "7.22/win64", resource_path = tmp_win, start_time = 400.0 })
+  local corew = load_core(rw)
+  local win_auth_cfg = nil
+  local win_job_dir = nil
+
+  rw._on_exec = function(cmd, timeout)
+    assert_eq(timeout, -1, "Windows remote curl ExecProcess MUST be non-blocking (-1)")
+    if cmd:find("curl_submit.vbs", 1, true) then
+      local dir = cmd:match('"([^"]+)/curl_submit%.vbs"')
+      if dir then
+        write_file(dir .. "/submit_resp.json", '{"job_id":"master-win01","state":"queued","progress_pct":0,'
+          .. '"stage":"queued","pid":501,"heartbeat_ts":401.0,"outputs":{},"error":null}')
+        write_file(dir .. "/submit.done", "0")
+      end
+    end
+    return "0"
+  end
+
+  with_reaper(rw, function()
+    corew.set_config("remote_url", "https://gpu.sgm-audio.dev")
+    corew.set_config("api_token", secret)
+    local handle = corew.worker.submit_remote_job({
+      op = "master",
+      input_wav = "C:/Audio/mix.wav",
+      on_complete = function() end,
+      on_error = function() end,
+    })
+    win_job_dir = handle.job_dir
+    win_auth_cfg = win_job_dir .. "/.curl_auth.cfg"
+    local fn = table.remove(rw._defer_queue, 1)
+    if fn then fn() end
+    assert_eq(handle.remote_job_id, "master-win01", "Windows remote_job_id acquired")
+
+    -- Simulate script termination via atexit while job is active
+    mock.run_atexit(rw)
+    assert_true(
+      read_file(win_auth_cfg) ~= nil,
+      "Windows atexit cancel MUST NOT synchronously delete auth_cfg before wscript DELETE reads it"
+    )
+    local vbs = read_file(win_job_dir .. "/curl_delete.vbs") or ""
+    assert_true(vbs:find("sh.Run(", 1, true) ~= nil and vbs:find(", 0, True)", 1, true) ~= nil,
+      "curl_delete.vbs waits for curl.exe synchronously in background")
+    assert_true(vbs:find("DeleteFile", 1, true) ~= nil, "curl_delete.vbs deletes auth_cfg after curl.exe exits")
+    assert_true(
+      vbs:find("sh.Run(", 1, true) < vbs:find("DeleteFile", 1, true),
+      "curl_delete.vbs deletes auth_cfg strictly AFTER sh.Run completes"
+    )
+  end)
+end)
+
+run_test("WorkerClient: DRIFT-02 missing remote WAV artifact fails cleanly instead of leaking remote path", function()
+  local tmp_res = make_temp_dir("sgm_remote_dl_fail")
+  local r = mock.new({ os = "Other", resource_path = tmp_res, start_time = 500.0 })
+  local core = load_core(r)
+  local secret = "sgm_dl_fail_secret_444"
+  local err_msg = nil
+  local completed = false
+
+  r._on_exec = function(cmd, timeout)
+    assert_eq(timeout, -1, "remote curl ExecProcess MUST be non-blocking (-1)")
+    local out_path = cmd:match('%-o "([^"]+)"')
+    local done_path = cmd:match('touch "([^"]+)"')
+    if out_path and out_path:find("submit_resp.json", 1, true) then
+      write_file(out_path, '{"job_id":"master-fail01","state":"queued","progress_pct":0,"stage":"queued",'
+        .. '"pid":601,"heartbeat_ts":501.0,"outputs":{},"error":null}')
+    elseif out_path and out_path:find("status.json", 1, true) then
+      write_file(out_path, '{"job_id":"master-fail01","state":"done","progress_pct":100,"stage":"done",'
+        .. '"pid":601,"heartbeat_ts":502.0,"outputs":{'
+        .. '"output_wav":"/srv/remote_gpu/jobs/master-fail01/master.wav",'
+        .. '"files":["master.wav","receipt.json"]},"error":null}')
+    elseif out_path and out_path:find("receipt.json", 1, true) then
+      write_file(out_path, '{"schema_version":"1.0.0","output_wav":"/srv/remote_gpu/jobs/master-fail01/master.wav"}')
+    end
+    -- Intentionally do NOT write master.wav to simulate HTTP 404 / curl -f failure
+    if done_path then
+      write_file(done_path, "22")
+    end
+    return "0"
+  end
+
+  local job_dir = nil
+  with_reaper(r, function()
+    core.set_config("remote_url", "https://gpu.sgm-audio.dev")
+    core.set_config("api_token", secret)
+    local handle = core.worker.submit_remote_job({
+      op = "master",
+      input_wav = "/tmp/mix.wav",
+      on_complete = function() completed = true end,
+      on_error = function(e) err_msg = e end,
+    })
+    job_dir = handle.job_dir
+    mock.drain_defer(r, 80, function(_step, rr) rr._now = rr._now + 0.5 end)
+  end)
+
+  assert_eq(completed, false, "on_complete MUST NOT fire when master.wav download fails")
+  assert_true(err_msg ~= nil and err_msg:find("master.wav", 1, true) ~= nil, "on_error reports missing master.wav")
+  assert_eq(read_file(job_dir .. "/.curl_auth.cfg"), nil, "auth cfg cleaned up after download failure")
+end)
+
 -- ============================================================================
 -- 3. Pure-Lua Audio QC Auditor Tests (Zero Python, Atomic Undo, UI Freeze, Leaks)
 -- ============================================================================

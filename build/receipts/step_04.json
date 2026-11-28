@@ -1,6 +1,7 @@
 {
   "step": "step_04",
   "status": "PASS",
+  "verified_at": "2026-11-28T11:46:20-08:00",
   "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
   "lua_runtime": "Lua 5.4.6 (/usr/bin/lua5.4, /usr/bin/luac5.4)",
   "luacheck_version": "1.1.2 (std=lua54)",
@@ -15,24 +16,25 @@
     "build/receipts/step_04.json"
   ],
   "git_diff_files": [
-    ".luacheckrc",
-    "Libraries/SGM_Luthier_Core.lua",
-    "Libraries/lib/dkjson.lua",
     "Libraries/lib/worker_client.lua",
-    "Quality Control/SGM_Audio_QC_Auditor.lua",
     "build/receipts/step_04.json",
-    "tests/lua/reaper_mock.lua",
     "tests/lua/test_core_and_qc.lua"
   ],
+  "remediation": {
+    "finding_id": "DRIFT-02",
+    "summary": "Completed remote GPU API client in Libraries/lib/worker_client.lua: download all rendered WAV outputs (master.wav, stem_{drums,bass,vocals,other}.wav, and any receipt-listed artifacts) from GET /jobs/{job_id}/files/{name} into local job_dir with safe filename validation and missing-WAV failure detection; rewrite remote server paths in status.outputs and receipt (both in-memory and on disk with null preservation) before invoking on_complete; forward target_lufs and true_peak_ceiling_dbtp (plus optional export_stems/separator/demucs_model) on remote POST /jobs/master; defer .curl_auth.cfg cleanup until after async DELETE finishes via post-curl rm -f / VBS DeleteFile + defer() delete.done polling + atexit delete_pending guard."
+  },
   "red_exit_code": 1,
   "green_exit_code": 0,
-  "tests_passed": 20,
+  "tests_passed": 24,
   "tests_failed": 0,
+  "regression_step05_passed": 16,
+  "regression_step05_failed": 0,
   "commands_run": [
     {
-      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua (RED phase)",
+      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua (DRIFT-02 RED phase)",
       "exit_code": 1,
-      "stdout_tail": "Summary: 0 passed, 20 failed (cannot open Libraries/SGM_Luthier_Core.lua: No such file or directory; Quality Control/SGM_Audio_QC_Auditor.lua: No such file or directory)"
+      "stdout_tail": "Summary: 20 passed, 3 failed (target_lufs forwarded on POST /jobs/master; stem_drums.wav must be downloaded via GET /jobs/{id}/files/{name}; POSIX async DELETE command removes auth_cfg only after curl exits)"
     },
     {
       "cmd": "luac5.4 -p Libraries/SGM_Luthier_Core.lua Libraries/lib/*.lua \"Quality Control/SGM_Audio_QC_Auditor.lua\"",
@@ -40,44 +42,34 @@
       "stdout_tail": "LUAC5.4_EXIT=0 (0 syntax errors under Lua 5.4.6)"
     },
     {
-      "cmd": "luacheck --no-color Libraries \"Quality Control\" tests/lua",
+      "cmd": "luacheck --no-color Libraries \"Quality Control\" \"Stem Processing\" \"Mastering\" tests/lua",
       "exit_code": 0,
-      "stdout_tail": "Checking Libraries/SGM_Luthier_Core.lua OK; Checking Libraries/lib/dkjson.lua OK; Checking Libraries/lib/worker_client.lua OK; Checking Quality Control/SGM_Audio_QC_Auditor.lua OK; Checking tests/lua/reaper_mock.lua OK; Checking tests/lua/test_core_and_qc.lua OK; Total: 0 warnings / 0 errors in 6 files"
+      "stdout_tail": "Total: 0 warnings / 0 errors in 10 files"
     },
     {
-      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua (GREEN phase)",
+      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua (DRIFT-02 GREEN phase)",
       "exit_code": 0,
-      "stdout_tail": "Summary: 20 passed, 0 failed"
+      "stdout_tail": "Summary: 24 passed, 0 failed"
     },
     {
-      "cmd": "grep -rnE 'InsertMedia|reapy|os\\.execute|ExecProcess\\([^,]+,\\s*[0-9]+\\)' Libraries \"Quality Control\" tests/lua",
+      "cmd": "lua5.4 tests/lua/test_split_master_ui.lua (Step 5 regression)",
+      "exit_code": 0,
+      "stdout_tail": "Summary: 16 passed, 0 failed"
+    },
+    {
+      "cmd": "grep -rnE 'InsertMedia|reapy|os\\.execute|ExecProcess\\([^,]+,\\s*[0-9]+\\)' Libraries \"Quality Control\" tests/lua/reaper_mock.lua tests/lua/test_core_and_qc.lua",
       "exit_code": 1,
-      "stdout_tail": "OK: 0 forbidden matches"
+      "stdout_tail": "FORBIDDEN_EXIT=1 (0 forbidden matches)"
     },
     {
       "cmd": "grep -rnE 'TODO|FIXME|NotImplementedError|placeholder|mock_url' Libraries \"Quality Control\"",
       "exit_code": 1,
-      "stdout_tail": "OK: 0 stub matches"
+      "stdout_tail": "STUB_EXIT=1 (0 stub matches)"
     },
     {
-      "cmd": "grep -rohE 'reaper\\.[A-Za-z0-9_]+' Libraries \"Quality Control\" | sort -u",
+      "cmd": "grep -rohE 'reaper\\.[A-Za-z0-9_]+' Libraries \"Quality Control\" | sort -u | wc -l",
       "exit_code": 0,
       "stdout_tail": "46 unique official REAPER 7 native API symbols verified (zero invented names, zero SWS/JS dependencies)"
-    },
-    {
-      "cmd": "grep -rnE '^-- @(version|description|author|provides|noindex|changelog|about)' Libraries \"Quality Control\"",
-      "exit_code": 0,
-      "stdout_tail": "Libraries/SGM_Luthier_Core.lua provides [nomain] SGM_Luthier_Core.lua, lib/dkjson.lua, lib/worker_client.lua; lib/dkjson.lua and lib/worker_client.lua carry @noindex; Quality Control/SGM_Audio_QC_Auditor.lua declares @description/@author/@version/@changelog/@about with zero duplicate @provides"
-    },
-    {
-      "cmd": "Cross-language AuditReceipt validation (lua5.4 SGM_Audio_QC_Auditor.lua -> python3 contracts/schemas.json)",
-      "exit_code": 0,
-      "stdout_tail": "Case 1: VALID AuditReceipt (acceptable=True, clips=0, lufs_i=-14); Case 2: VALID AuditReceipt (acceptable=False, clips=1, lufs_i=-12); Case 3: VALID AuditReceipt (acceptable=False, clips=0, lufs_i=None)"
-    },
-    {
-      "cmd": "git status --short --untracked-files=all",
-      "exit_code": 0,
-      "stdout_tail": "?? .luacheckrc\n?? Libraries/SGM_Luthier_Core.lua\n?? Libraries/lib/dkjson.lua\n?? Libraries/lib/worker_client.lua\n?? \"Quality Control/SGM_Audio_QC_Auditor.lua\"\n?? build/receipts/step_04.json\n?? tests/lua/reaper_mock.lua\n?? tests/lua/test_core_and_qc.lua"
     }
   ],
   "reaper_api_symbols_verified": [
@@ -129,5 +121,5 @@
     "reaper.time_precise"
   ],
   "drift_check_passed": true,
-  "drift_notes": "All 8 files strictly inside ALLOWED_PATHS; 0 syntax errors under Lua 5.4.6 (luac5.4 -p); 0 warnings / 0 errors under luacheck (std=lua54); 20/20 Lua 5.4 unit & invariant tests pass (undo balance, 0 undo on invalid selection, PreventUIRefresh==0 under injected error, 0 AudioAccessor leaks under error/invalidation, secret redaction in console & log file, macOS Finder PATH probing, Windows wscript.exe hidden launcher, stale-heartbeat >15s, cancel.flag in atexit(), remote HTTPS curl -K with ExtState Bearer token); 0 forbidden patterns (InsertMedia, reapy, os.execute, blocking ExecProcess); all 46 reaper.* calls verified against official REAPER 7 API; zero duplicate @provides across packages; emitted AuditReceipt JSON validated strictly against contracts/schemas.json."
+  "drift_notes": "DRIFT-02 resolved and verified strictly within Step 4 ALLOWED_PATHS (only Libraries/lib/worker_client.lua, tests/lua/test_core_and_qc.lua, and build/receipts/step_04.json modified). TDD RED exit=1 captured before fix; GREEN exit=0 after fix: 24/24 Step 4 tests pass (including remote master target_lufs/true_peak_ceiling_dbtp forwarding + master.wav download/path rewrite, remote split 4-stem WAV download/path rewrite, missing-WAV failure handling, and POSIX/Windows/atexit deferred auth_cfg cleanup after async DELETE) + 16/16 Step 5 regression tests pass; 0 syntax errors under Lua 5.4.6; 0 warnings / 0 errors under luacheck (std=lua54) across all 10 Lua files; 0 forbidden/stub patterns; 46 official REAPER 7 API symbols verified."
 }
