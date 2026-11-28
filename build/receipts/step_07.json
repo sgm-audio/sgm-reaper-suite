@@ -1,0 +1,96 @@
+{
+  "step": "step_07",
+  "status": "PASS",
+  "verdict": "GO",
+  "audit_type": "Independent Adversarial Audit (Fresh Session) + DRIFT-07 Closure",
+  "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
+  "audited_commit": "5270857d0481a6ad25f5a1df091d62cb54da951c",
+  "prior_head_commit": "93e4fa288b22730bc188de7329ca80835991511d",
+  "toolchain": {
+    "python": "3.12.16 (/tmp/sgm_verify_venv, /tmp/sgm_wheel_venv)",
+    "lua": "Lua 5.4.6 (/usr/bin/lua5.4, /usr/bin/luac5.4)",
+    "luacheck": "1.1.2 (std=lua54)",
+    "reapack_index": "1.2.6"
+  },
+  "drift_closure_summary": {
+    "DRIFT-01": "CLOSED — Lua Master & Settings profiles match Python PROFILE_REGISTRY (Streaming_Clean, Cinematic_Pop, Modern_Metal) exactly (verified live in Lua & Python).",
+    "DRIFT-02": "CLOSED — Remote GPU worker_client.lua forwards master form fields, downloads split/master WAVs, rewrites paths, and defers curl -K auth cleanup on cancel (verified live in test_core_and_qc.lua).",
+    "DRIFT-03": "CLOSED — pedalboard declared in [project.dependencies], FastAPI/uvicorn/python-multipart in [project.optional-dependencies].server, cold checkout auto-generates and cleans WAV fixtures (verified live).",
+    "DRIFT-04": "CLOSED — README.md and index.xml document fail-closed HTTP 401 with zero stale 503 references (verified live).",
+    "DRIFT-05": "CLOSED — Cross-platform SIGTERM handling and per-job log handle closure verified; prior CI run 46184939040 succeeded across Ubuntu, Windows, macOS.",
+    "DRIFT-06": "CLOSED — CHANGELOG.md:18 and .github/workflows/ci.yml:24 both specify macos-latest with zero stale macos-14 references (verified live).",
+    "DRIFT-07": "CLOSED — backend/pyproject.toml bundles ../contracts/schemas.json into sgm_luthier/_contracts/schemas.json via [tool.hatch.build.targets.wheel.force-include] and backend/src/sgm_luthier/schemas.py falls back to importlib.resources when repo-relative CONTRACTS_SCHEMA_PATH is absent (TDD RED exit 1 -> GREEN exit 0; verified on standalone non-editable uv pip install ./backend)."
+  },
+  "open_findings": {
+    "CRITICAL": 0,
+    "MAJOR": 0,
+    "MINOR": 0,
+    "ADVISORY": 0
+  },
+  "metrics": {
+    "python_tests_passed": 89,
+    "python_tests_skipped": 1,
+    "python_tests_failed": 0,
+    "python_coverage_pct": 89.27,
+    "lua_tests_passed": 40,
+    "lua_tests_failed": 0,
+    "reapack_packages_checked": 7,
+    "reapack_warnings": 0,
+    "index_xml_head_blob_parity_pct": 100.0,
+    "production_files_scanned": 19,
+    "stub_or_constitution_violations": 0
+  },
+  "drift_07_tdd_evidence": {
+    "modified_files": [
+      "backend/pyproject.toml",
+      "backend/src/sgm_luthier/schemas.py",
+      "backend/tests/test_auditor.py"
+    ],
+    "red_exit_code": 1,
+    "red_error": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-antigravity/pytest-0/contracts/schemas.json'",
+    "green_exit_code": 0
+  },
+  "commands_run": [
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /tmp/sgm_verify_venv/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests/test_auditor.py -k test_non_editable_wheel_bundles_contract_schema -v (DRIFT-07 RED phase)",
+      "exit_code": 1,
+      "stdout_tail": "FAILED backend/tests/test_auditor.py::test_non_editable_wheel_bundles_contract_schema — FileNotFoundError: [Errno 2] No such file or directory: '/tmp/pytest-of-antigravity/pytest-0/contracts/schemas.json'"
+    },
+    {
+      "cmd": "uv venv --clear /tmp/sgm_wheel_venv --python 3.12 && uv pip install --python /tmp/sgm_wheel_venv/bin/python ./backend && /tmp/sgm_wheel_venv/bin/python -c '...validate_against_contract...' && /tmp/sgm_wheel_venv/bin/sgm-luthier health --json && /tmp/sgm_verify_venv/bin/ruff check --cache-dir /tmp/sgm_ruff_cache backend/src backend/tests",
+      "exit_code": 0,
+      "stdout_tail": "schemas.__file__: /tmp/sgm_wheel_venv/lib/python3.12/site-packages/sgm_luthier/schemas.py; NON_EDITABLE_WHEEL_OK; status=ok (profiles: Modern_Metal, Cinematic_Pop, Streaming_Clean); All checks passed!"
+    },
+    {
+      "cmd": "test ! -d backend/tests/fixtures/wav && COVERAGE_FILE=/tmp/sgm_cov PYTHONDONTWRITEBYTECODE=1 /tmp/sgm_verify_venv/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests -v --cov=sgm_luthier --cov-report=term-missing --cov-fail-under=80 && test ! -d backend/tests/fixtures/wav && echo COLD_CHECKOUT_AND_CLEANUP_OK",
+      "exit_code": 0,
+      "stdout_tail": "Required test coverage of 80% reached. Total coverage: 89.27% (1901 stmts, 204 miss); 89 passed, 1 skipped, 1 warning in 78.37s; COLD_CHECKOUT_AND_CLEANUP_OK"
+    },
+    {
+      "cmd": "luac5.4 -p Libraries/SGM_Luthier_Core.lua Libraries/lib/*.lua \"Quality Control/SGM_Audio_QC_Auditor.lua\" \"Stem Processing/SGM_Neural_Stem_Split.lua\" \"Mastering/SGM_Spectral_Luthier_Master.lua\" \"Mastering/SGM_Luthier_Settings.lua\" tests/lua/*.lua && luacheck --no-color Libraries \"Quality Control\" \"Stem Processing\" Mastering tests/lua",
+      "exit_code": 0,
+      "stdout_tail": "Total: 0 warnings / 0 errors in 10 files"
+    },
+    {
+      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua && lua5.4 tests/lua/test_split_master_ui.lua",
+      "exit_code": 0,
+      "stdout_tail": "test_core_and_qc.lua: Summary: 24 passed, 0 failed; test_split_master_ui.lua: Summary: 16 passed, 0 failed"
+    },
+    {
+      "cmd": "Cross-language Lua->Python Draft 2020-12 AuditReceipt schema parity check (clean, clipped, silence)",
+      "exit_code": 0,
+      "stdout_tail": "Case 1: VALID AuditReceipt (acceptable=True, lufs_i=-14.2, clips=0); Case 2: VALID AuditReceipt (acceptable=False, lufs_i=-12, clips=2); Case 3: VALID AuditReceipt (acceptable=False, lufs_i=None, clips=0)"
+    },
+    {
+      "cmd": "reapack-index -c --strict --no-progress + index.xml category/exclusivity/HEAD blob parity check on 5270857",
+      "exit_code": 0,
+      "stdout_tail": "Finished checks for 7 packages with 0 failures; VERIFIED index.xml: 4 categories, 7 exclusive targets, 0 forbidden paths, 100% HEAD blob parity; HEAD=5270857 SOURCES_VERIFIED=7/7 BLOB_PARITY=100%"
+    },
+    {
+      "cmd": "Static Hallucination, Stub, Constitution, Contract Lock & Parity Audit across 19 production files, backend/tests, and build/receipts/step_00..06.json",
+      "exit_code": 0,
+      "stdout_tail": "STATIC_DRIFT_AUDIT_PASSED: scanned 19 production files, 0 stubs, 0 InsertMedia, 0 blocking ExecProcess, contracts/schemas.json locked since 351a960, docs/CI parity OK; ADVERSARIAL_PARITY_OK: profiles=3/3 aligned, 0 mocks in backend/tests, receipts step_00..06 all valid PASS"
+    }
+  ],
+  "drift_check_passed": true
+}
