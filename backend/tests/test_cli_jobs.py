@@ -488,3 +488,40 @@ def test_pyproject_declares_runtime_server_dev_deps_and_demucs_marker() -> None:
     pythonpath = pytest_opts.get("pythonpath", [])
     assert "src" in pythonpath and "." in pythonpath
 
+
+def test_job_runner_closes_per_job_log_handler_on_completion(tmp_path: Path) -> None:
+    import logging
+    import shutil
+    from logging.handlers import RotatingFileHandler
+
+    wav_path = _write_deterministic_wav(tmp_path / "cleanup.wav", sr=48000, duration_sec=1.0)
+    job_dir = tmp_path / "cleanup_job"
+    req = JobRequest(
+        job_id="cleanup-001",
+        op="audit",
+        input_wav=str(wav_path),
+        output_dir=str(job_dir),
+        profile=None,
+        sample_rate=48000,
+        channels=2,
+        slice_start_sec=0.0,
+        slice_len_sec=None,
+        true_peak_ceiling_dbtp=-1.0,
+        target_lufs=-14.0,
+    )
+    result = JobRunner(job_dir=job_dir).execute(req)
+    assert result.exit_code == 0
+
+    log_file = (job_dir / "logs" / "sgm_luthier.log").resolve()
+    assert log_file.exists()
+    active_handlers = [
+        h
+        for h in logging.getLogger("sgm_luthier").handlers
+        if isinstance(h, RotatingFileHandler) and Path(h.baseFilename).resolve() == log_file
+    ]
+    assert active_handlers == [], "Per-job RotatingFileHandler leaked after JobRunner.execute()"
+
+    shutil.rmtree(job_dir)
+    assert not job_dir.exists()
+
+

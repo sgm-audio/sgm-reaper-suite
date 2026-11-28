@@ -143,6 +143,22 @@ def configure_logging(
     return target_logger
 
 
+def close_logging_for_dir(
+    log_dir: str | Path,
+    *,
+    logger_name: str = "sgm_luthier",
+) -> None:
+    """Detach and close any RotatingFileHandler bound to log_dir/sgm_luthier.log."""
+    target_file = (Path(log_dir) / LOG_FILENAME).resolve()
+    target_logger = logging.getLogger(logger_name)
+    for handler in list(target_logger.handlers):
+        if isinstance(handler, RotatingFileHandler):
+            if Path(handler.baseFilename).resolve() == target_file:
+                target_logger.removeHandler(handler)
+                handler.flush()
+                handler.close()
+
+
 def atomic_write_json(path: str | Path, payload: dict[str, Any]) -> Path:
     """Atomically write UTF-8 JSON to disk via sibling .tmp file, fsync, and os.replace."""
     target = Path(path)
@@ -473,7 +489,9 @@ class JobRunner:
         out_dir = Path(request.output_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        logger = configure_logging(log_dir=self.log_dir, job_dir=self.job_dir)
+        resolved_log_dir = resolve_log_dir(log_dir=self.log_dir, job_dir=self.job_dir)
+        is_per_job_log = resolved_log_dir.resolve().is_relative_to(self.job_dir.resolve())
+        logger = configure_logging(log_dir=resolved_log_dir, job_dir=self.job_dir)
         logger.info(
             "Starting job_id=%s op=%s input=%s job_dir=%s",
             request.job_id,
@@ -506,6 +524,9 @@ class JobRunner:
                     raise ValueError(f"Unsupported operation: {request.op}")
 
             reporter.stop_heartbeat()
+            logger.info("Completed job_id=%s op=%s state=done", request.job_id, request.op)
+            if is_per_job_log:
+                close_logging_for_dir(resolved_log_dir)
             final_status = reporter.update(
                 state="done",
                 progress_pct=100.0,
@@ -513,7 +534,6 @@ class JobRunner:
                 outputs=outputs,
                 error=None,
             )
-            logger.info("Completed job_id=%s op=%s state=done", request.job_id, request.op)
             return JobRunResult(
                 status=final_status,
                 status_path=reporter.status_path,
@@ -523,6 +543,8 @@ class JobRunner:
         except JobCancelledError as exc:
             reporter.stop_heartbeat()
             logger.warning("Cancelled job_id=%s reason=%s", request.job_id, str(exc))
+            if is_per_job_log:
+                close_logging_for_dir(resolved_log_dir)
             cancelled_status = reporter.update(
                 state="cancelled",
                 stage="cancelled",
@@ -543,6 +565,8 @@ class JobRunner:
                 request.op,
                 safe_msg,
             )
+            if is_per_job_log:
+                close_logging_for_dir(resolved_log_dir)
             failed_status = reporter.update(
                 state="failed",
                 stage="failed",
@@ -554,6 +578,9 @@ class JobRunner:
                 receipt_path=None,
                 exit_code=1,
             )
+        finally:
+            if is_per_job_log:
+                close_logging_for_dir(resolved_log_dir)
 
     def _run_audit(
         self,
