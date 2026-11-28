@@ -391,9 +391,68 @@ def test_docs_match_unconfigured_api_key_401_status() -> None:
     repo_root = Path(__file__).resolve().parents[2]
     readme = (repo_root / "README.md").read_text(encoding="utf-8")
     index_xml = (repo_root / "index.xml").read_text(encoding="utf-8")
+    changelog = (repo_root / "CHANGELOG.md").read_text(encoding="utf-8")
+    ci_yml = (repo_root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
 
     assert "503" not in readme, "README.md must not claim HTTP 503 for unconfigured SGM_API_KEY"
     assert "503" not in index_xml, "index.xml must not claim HTTP 503 for unconfigured SGM_API_KEY"
     assert "SGM_API_KEY" in readme and "401" in readme
     assert "pedalboard fastapi python-multipart httpx uvicorn" not in readme
+    if "macos-latest" in ci_yml:
+        assert "macos-14" not in changelog, "CHANGELOG.md still references stale macos-14 runner"
+
+
+def test_index_xml_sources_match_working_tree_blobs() -> None:
+    import re
+    import subprocess
+    import xml.etree.ElementTree as ET
+    from urllib.parse import unquote
+
+    repo_root = Path(__file__).resolve().parents[2]
+    tree = ET.parse(repo_root / "index.xml")
+    root = tree.getroot()
+    raw_url_re = re.compile(
+        r"^https://github\.com/sgm-audio/sgm-reaper-suite/raw/([0-9a-f]{40})/(.+)$"
+    )
+    sources = [(src.text or "").strip() for src in root.findall(".//source")]
+    assert len(sources) == 7, f"Expected 7 indexed source URLs, found {len(sources)}"
+
+    is_shallow = (repo_root / ".git" / "shallow").exists()
+    mismatches: list[str] = []
+    for url in sources:
+        match = raw_url_re.match(url)
+        assert match is not None, f"Unexpected ReaPack source URL format: {url}"
+        commit_sha, encoded_rel = match.group(1), match.group(2)
+        rel_path = unquote(encoded_rel)
+        local_file = repo_root / rel_path
+        assert local_file.is_file(), f"Indexed file missing from repo: {rel_path}"
+
+        if not is_shallow and (repo_root / ".git").exists():
+            indexed_blob = subprocess.run(
+                ["git", "rev-parse", f"{commit_sha}:{rel_path}"],
+                cwd=str(repo_root),
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            assert indexed_blob.returncode == 0, (
+                f"Indexed commit/path not found in git: {commit_sha}:{rel_path}"
+            )
+            working_blob = subprocess.run(
+                ["git", "hash-object", rel_path],
+                cwd=str(repo_root),
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            if indexed_blob.stdout.strip() != working_blob.stdout.strip():
+                mismatches.append(
+                    f"{rel_path} (index.xml commit {commit_sha[:7]} != working tree)"
+                )
+
+    assert not mismatches, (
+        "Stale index.xml <source> commits do not match current files: " + ", ".join(mismatches)
+    )
+
+
 

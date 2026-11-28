@@ -15,4 +15,4 @@ All notable changes to `sgm-reaper-suite` are documented in this file.
   - `Stem Processing/SGM_Neural_Stem_Split.lua` (non-blocking 4-stem splitter with balanced folder track placement and tempo-map immunity)
   - `Mastering/SGM_Spectral_Luthier_Master.lua` (non-blocking stem-aware mastering with loudness-matched A/B reference track import)
   - `Mastering/SGM_Luthier_Settings.lua` (dockable ReaImGui settings & diagnostics UI with native fallback)
-- **ReaPack Packaging & CI/CD**: Strict `.reapack-index.conf`, generated `index.xml`, and GitHub Actions CI covering cross-platform Python DSP (`ubuntu-latest`, `windows-latest`, `macos-14`), Lua 5.4 syntax/lint/tests + cross-language schema parity, and strict `reapack-index -c --strict` validation.
+- **ReaPack Packaging & CI/CD**: Strict `.reapack-index.conf`, generated `index.xml`, and GitHub Actions CI covering cross-platform Python DSP (`ubuntu-latest`, `windows-latest`, `macos-latest`), Lua 5.4 syntax/lint/tests + cross-language schema parity, and strict `reapack-index -c --strict` validation.

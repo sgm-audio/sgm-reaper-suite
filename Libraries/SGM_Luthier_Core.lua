@@ -3,6 +3,8 @@
 -- @version 1.0.0
 -- @changelog
 --   - Initial release of SGM Luthier Lua 5.4 core library, RFC 8259 JSON codec, and non-blocking worker client.
+--   - Hardened remote GPU worker client: full split/master WAV downloads, master form fields,
+--     and deferred curl auth config cleanup on cancel.
 -- @provides
 --   [nomain] SGM_Luthier_Core.lua
 --   [nomain] lib/dkjson.lua

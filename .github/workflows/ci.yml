@@ -232,9 +232,12 @@ jobs:
       - name: Verify index.xml categories, exclusions, and install-path exclusivity
         run: |
           python3 -c '
+          import re
+          import subprocess
           import sys
           import xml.etree.ElementTree as ET
           from pathlib import Path
+          from urllib.parse import unquote
 
           tree = ET.parse(Path("index.xml"))
           root = tree.getroot()
@@ -248,6 +251,9 @@ jobs:
               "Mastering": {"SGM_Spectral_Luthier_Master.lua", "SGM_Luthier_Settings.lua"},
           }
           forbidden_prefixes = ("backend/", "tests/", "contracts/", "build/", ".github/")
+          raw_url_re = re.compile(
+              r"^https://github\.com/sgm-audio/sgm-reaper-suite/raw/([0-9a-f]{40})/(.+)$"
+          )
 
           found_categories = {}
           installed_targets = {}
@@ -263,6 +269,18 @@ jobs:
                           url = (src.text or "").strip()
                           for bad in forbidden_prefixes:
                               assert f"/{bad}" not in url, f"forbidden path {bad} found in source URL: {url}"
+                          m = raw_url_re.match(url)
+                          assert m is not None, f"unexpected source URL format: {url}"
+                          sha, rel_path = m.group(1), unquote(m.group(2))
+                          indexed_blob = subprocess.check_output(
+                              ["git", "rev-parse", f"{sha}:{rel_path}"], text=True
+                          ).strip()
+                          head_blob = subprocess.check_output(
+                              ["git", "rev-parse", f"HEAD:{rel_path}"], text=True
+                          ).strip()
+                          assert indexed_blob == head_blob, (
+                              f"STALE INDEX: {rel_path} at {sha[:7]} does not match HEAD"
+                          )
                           rel_file = src.attrib.get("file", pkg_name)
                           target = f"{cat_name}/{rel_file}"
                           if target in installed_targets:
@@ -272,5 +290,5 @@ jobs:
           assert found_categories == expected_categories, (
               f"Category/package mismatch.\nExpected: {expected_categories}\nFound:    {found_categories}"
           )
-          print(f"VERIFIED index.xml: {len(found_categories)} categories, {len(installed_targets)} exclusive targets, 0 forbidden paths")
+          print(f"VERIFIED index.xml: {len(found_categories)} categories, {len(installed_targets)} exclusive targets, 0 forbidden paths, 100% HEAD blob parity")
           '
