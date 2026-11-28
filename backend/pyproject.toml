@@ -23,6 +23,9 @@ dev = [
     "ruff>=0.4.0",
 ]
 
+[project.scripts]
+sgm-luthier = "sgm_luthier.cli:main"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/sgm_luthier"]
 

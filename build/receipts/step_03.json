@@ -1,0 +1,91 @@
+{
+  "step": "step_03",
+  "status": "PASS",
+  "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
+  "python_venv": "/home/antigravity/.venvs/sgm-reaper-suite",
+  "allowed_paths": [
+    "backend/src/sgm_luthier/job_runner.py",
+    "backend/src/sgm_luthier/cli.py",
+    "backend/src/sgm_luthier/server.py",
+    "backend/tests/test_cli_jobs.py",
+    "backend/tests/test_server_api.py",
+    "build/receipts/step_03.json",
+    "backend/pyproject.toml (explicitly permitted by user to add [project.scripts] sgm-luthier entrypoint)"
+  ],
+  "git_diff_files": [
+    "backend/pyproject.toml",
+    "backend/src/sgm_luthier/cli.py",
+    "backend/src/sgm_luthier/job_runner.py",
+    "backend/src/sgm_luthier/server.py",
+    "backend/tests/test_cli_jobs.py",
+    "backend/tests/test_server_api.py",
+    "build/receipts/step_03.json"
+  ],
+  "red_exit_code": 2,
+  "green_exit_code": 0,
+  "coverage_pct": 87.0,
+  "per_module_coverage_pct": {
+    "sgm_luthier.cli": 88.0,
+    "sgm_luthier.job_runner": 90.0,
+    "sgm_luthier.server": 83.0
+  },
+  "commands_run": [
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_cli_jobs.py backend/tests/test_server_api.py -v (RED phase)",
+      "exit_code": 2,
+      "stdout_tail": "ERROR collecting tests/test_cli_jobs.py — ModuleNotFoundError: No module named 'sgm_luthier.job_runner'; ERROR collecting tests/test_server_api.py — ModuleNotFoundError: No module named 'sgm_luthier.server' (2 errors in 5.73s)"
+    },
+    {
+      "cmd": "uv pip install --python /home/antigravity/.venvs/sgm-reaper-suite/bin/python -e ./backend --no-deps && /home/antigravity/.venvs/sgm-reaper-suite/bin/sgm-luthier --help",
+      "exit_code": 0,
+      "stdout_tail": "Installed 1 package in 4ms (~ sgm-luthier==0.1.0); usage: sgm-luthier [-h] {health,audit,split,master} ..."
+    },
+    {
+      "cmd": "COVERAGE_FILE=/tmp/sgm_coverage PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests/test_cli_jobs.py backend/tests/test_server_api.py -v --cov=sgm_luthier.job_runner --cov=sgm_luthier.cli --cov=sgm_luthier.server --cov-report=term-missing (GREEN phase)",
+      "exit_code": 0,
+      "stdout_tail": "17 passed, 1 warning in 24.86s — TOTAL 900 stmts, 114 miss, 87% coverage (cli.py 88%, job_runner.py 90%, server.py 83%)"
+    },
+    {
+      "cmd": "/home/antigravity/.venvs/sgm-reaper-suite/bin/ruff check --cache-dir /tmp/sgm_ruff_cache backend/src backend/tests",
+      "exit_code": 0,
+      "stdout_tail": "All checks passed!"
+    },
+    {
+      "cmd": "grep -inE \"rvc|heartmula|suno|outbound|scraper|mock_url\" backend/src/sgm_luthier/server.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero forbidden references in server.py)"
+    },
+    {
+      "cmd": "grep -inE \"MAAPS_ENV|development\" backend/src/sgm_luthier/server.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero dev auth bypasses in server.py)"
+    },
+    {
+      "cmd": "grep -rnE \"TODO|FIXME|NotImplementedError|placeholder|mock_url|asyncio\\.sleep|Math\\.random|except Exception:\\s*pass\" backend/src/sgm_luthier/job_runner.py backend/src/sgm_luthier/cli.py backend/src/sgm_luthier/server.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero stubs or fake greens)"
+    },
+    {
+      "cmd": "grep -rnE \"MagicMock|unittest\\.mock|monkeypatch\" backend/tests/test_cli_jobs.py backend/tests/test_server_api.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero mocks in tests)"
+    },
+    {
+      "cmd": "grep -n -A 2 \"project\\.scripts\" backend/pyproject.toml",
+      "exit_code": 0,
+      "stdout_tail": "26:[project.scripts]\n27-sgm-luthier = \"sgm_luthier.cli:main\""
+    },
+    {
+      "cmd": "/home/antigravity/.venvs/sgm-reaper-suite/bin/sgm-luthier --help",
+      "exit_code": 0,
+      "stdout_tail": "usage: sgm-luthier [-h] {health,audit,split,master} ..."
+    },
+    {
+      "cmd": "git status --short --untracked-files=all",
+      "exit_code": 0,
+      "stdout_tail": " M backend/pyproject.toml\n?? backend/src/sgm_luthier/cli.py\n?? backend/src/sgm_luthier/job_runner.py\n?? backend/src/sgm_luthier/server.py\n?? backend/tests/test_cli_jobs.py\n?? backend/tests/test_server_api.py\n?? build/receipts/step_03.json"
+    }
+  ],
+  "drift_check_passed": true,
+  "drift_notes": "Verified backend/pyproject.toml [project.scripts] defines sgm-luthier = \"sgm_luthier.cli:main\" (with explicit user approval) and installed sgm-luthier --help exits 0; server.py exposes strictly the 7 allowed routes with fail-closed Bearer auth and zero dev bypasses; zero rvc/heartmula/suno/outbound/scraper/mock_url references; zero stubs and zero mocks; all 17 CLI + API tests pass GREEN with real deterministic WAV audio including Unicode/space paths."
+}
