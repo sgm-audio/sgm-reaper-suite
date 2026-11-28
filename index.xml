@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<index version="1" name="SGM REAPER Suite" commit="3f7c907c5e69515857ceee2b4d3c91a6cfebbcba">
+  <category name="Libraries">
+    <reapack name="SGM_Luthier_Core.lua" type="script" desc="SGM Spectral Luthier Core Library">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 SGM Spectral Luthier Core Library\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Shared Lua 5.4 runtime library for REAPER >= 7.0 providing:\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab REAPER >= 7.0 / Lua 5.4 version guard\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Forward-slash paths anchored to reaper.GetResourcePath()\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Persistent ExtState & Project ExtState configuration ("SGM_Luthier")\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Secret-redacting diagnostics logger (console + rotating-safe file log)\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Atomic Undo_BeginBlock2 / Undo_EndBlock2 + balanced PreventUIRefresh helper\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Bundled dkjson codec and non-blocking local/HTTPS worker client\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:02:43Z">
+        <changelog><![CDATA[- Initial release of SGM Luthier Lua 5.4 core library, RFC 8259 JSON codec, and non-blocking worker client.]]></changelog>
+        <source>https://github.com/sgm-audio/sgm-reaper-suite/raw/6c7d54cab45460ee0a82a6d853f3c09f2d8aa365/Libraries/SGM_Luthier_Core.lua</source>
+        <source file="lib/dkjson.lua">https://github.com/sgm-audio/sgm-reaper-suite/raw/6c7d54cab45460ee0a82a6d853f3c09f2d8aa365/Libraries/lib/dkjson.lua</source>
+        <source file="lib/worker_client.lua">https://github.com/sgm-audio/sgm-reaper-suite/raw/6c7d54cab45460ee0a82a6d853f3c09f2d8aa365/Libraries/lib/worker_client.lua</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Mastering">
+    <reapack name="SGM_Luthier_Settings.lua" type="script" desc="SGM Spectral Luthier Settings &amp; Diagnostics UI">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 SGM Spectral Luthier Settings & Diagnostics\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Dockable ReaImGui configuration and diagnostics panel for REAPER >= 7.0 (Lua 5.4).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Gracefully falls back when ReaImGui is not installed, directing the user to the exact ReaPack package name {\f1 ReaImGui}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Configures Local CLI vs Remote GPU API mode, CLI binary path, Remote GPU API URL, masked API key, default mastering profile, default ceiling, and diagnostics logging.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Includes non-blocking Test Connection / Health Check (ExecProcess timeout -1) and Copy Diagnostics (REAPER version, OS, mode, and last 50 secret-redacted log lines).\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:34:32Z">
+        <changelog><![CDATA[- Initial release of dockable ReaImGui settings & diagnostics window with missing-ReaImGui fallback,
+  masked API key entry, non-blocking Local/Remote health check, and redacted Copy Diagnostics.]]></changelog>
+        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/3f7c907c5e69515857ceee2b4d3c91a6cfebbcba/Mastering/SGM_Luthier_Settings.lua</source>
+      </version>
+    </reapack>
+    <reapack name="SGM_Spectral_Luthier_Master.lua" type="script" desc="SGM Spectral Luthier Master (Stem-Aware Mastering &amp; Loudness-Matched A/B)">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 SGM Spectral Luthier Master\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Non-blocking stem-aware mastering workflow for REAPER >= 7.0 (Lua 5.4).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Validates selected media item (rejects MIDI/empty items before opening any undo block).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Non-destructively exports modified/compressed takes to 32-bit float temp WAV via AudioAccessor, or passes exact [D_STARTOFFS, D_LENGTH] slice directly to the worker.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Lets user choose mastering profile (fetched from backend/config) and true-peak ceiling (-1.0 dBTP).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Imports mastered WAV onto a dedicated loudness-matched A/B reference track aligned to source D_POSITION with C_BEATATTACHMODE = 0 and D_PLAYRATE = 1.0 inside one atomic undo block.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Persists MasterReceipt JSON to SetProjExtState and renders Before/After LUFS, PLR, Spectral Centroid, and True Peak metrics in ReaImGui (or formatted console table fallback).\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:34:32Z">
+        <changelog><![CDATA[- Initial release of stem-aware spectral mastering workflow with profile/ceiling selector,
+  loudness-matched A/B reference track import, MasterReceipt persistence, and Before/After report table.]]></changelog>
+        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/3f7c907c5e69515857ceee2b4d3c91a6cfebbcba/Mastering/SGM_Spectral_Luthier_Master.lua</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Quality Control">
+    <reapack name="SGM_Audio_QC_Auditor.lua" type="script" desc="SGM Audio QC Auditor">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 SGM Audio QC Auditor\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Offline, zero-dependency audio quality control auditor for REAPER >= 7.0 (Lua 5.4). Computes BS.1770 LUFS-I, LUFS-S max, and True Peak via REAPER's C++ CalculateNormalization API, and scans DC offset, 10th-percentile windowed frame RMS noise floor, floating-point overs, and flat-top hard-clip timestamps via chunked defer() AudioAccessor reads. Optionally delegates to {\f1 sgm-luthier audit} when deep QC mode is enabled in ExtState. Applies track pass/fail color, drops clip markers, and saves JSON AuditReceipt via SetProjExtState inside a single atomic Undo_BeginBlock2 / Undo_EndBlock2 block with balanced PreventUIRefresh.\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:02:43Z">
+        <changelog><![CDATA[- Initial release of zero-dependency Pure-Lua BS.1770/True Peak/DC/Noise-Floor/Clip Audio QC Auditor.]]></changelog>
+        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/6c7d54cab45460ee0a82a6d853f3c09f2d8aa365/Quality%20Control/SGM_Audio_QC_Auditor.lua</source>
+      </version>
+    </reapack>
+  </category>
+  <category name="Stem Processing">
+    <reapack name="SGM_Neural_Stem_Split.lua" type="script" desc="SGM Neural Stem Split (Non-Blocking 4-Stem Separator)">
+      <metadata>
+        <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 SGM Neural Stem Split\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Non-blocking 4-stem neural audio splitter (Drums, Bass, Vocals, Other) for REAPER >= 7.0 (Lua 5.4).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Validates selected media item (rejects MIDI/empty items before opening any undo block).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Automatically detects stretched, pitch-shifted, looped, Take-FX, or compressed items and renders a non-destructive 32-bit float temporary WAV via REAPER AudioAccessor; otherwise passes exact [D_STARTOFFS, D_LENGTH] slice parameters to the worker.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Runs asynchronously via worker_client.lua (ExecProcess timeout -1) with live progress & Cancel (ReaImGui if installed, graceful console/toggle fallback if missing).\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab Places 4 stems inside a balanced parent folder track (1 + 0 + 0 + 0 + (-1) == 0) using explicit AddMediaItemToTrack/AddTakeToMediaItem/PCM_Source_CreateFromFile with C_BEATATTACHMODE = 0 and D_PLAYRATE = 1.0 inside a single atomic Undo_BeginBlock2/EndBlock2(0, "SGM: Neural Stem Split", 1 | 2).\sa180\par}
+}
+]]></description>
+      </metadata>
+      <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:34:32Z">
+        <changelog><![CDATA[- Initial release of non-blocking neural stem splitter with non-destructive item extraction guard,
+  ReaImGui progress/cancel UI with console/toggle fallback, and deterministic time-based track placement.]]></changelog>
+        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/3f7c907c5e69515857ceee2b4d3c91a6cfebbcba/Stem%20Processing/SGM_Neural_Stem_Split.lua</source>
+      </version>
+    </reapack>
+  </category>
+  <metadata>
+    <description><![CDATA[{\rtf1\ansi\deff0{\fonttbl{\f0 \fswiss Helvetica;}{\f1 \fmodern Courier;}}
+{\colortbl;\red255\green0\blue0;\red0\green0\blue255;}
+\widowctrl\hyphauto
+
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel0 \b \fs36 SGM REAPER Suite\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Deterministic audio quality control, non-blocking 4-stem neural separation, and stem-aware spectral mastering for {\b REAPER >= 7.0} (Lua 5.4) with an optional Python {\f1 >= 3.11} DSP worker ({\f1 sgm-luthier}).\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 ReaPack Installation\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 1.\tx360\tab In REAPER, open {\b Extensions -> ReaPack -> Import repositories...}\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 2.\tx360\tab Paste the repository index URL and click {\b OK}:\par}
+{\pard \ql \f0 \sa180 \li360 \fi0 \f1 https://raw.githubusercontent.com/sgm-audio/sgm-reaper-suite/main/index.xml\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 3.\tx360\tab Open {\b Extensions -> ReaPack -> Browse packages...}, search for {\b SGM}, and install:\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\b SGM Spectral Luthier Core Library} ({\f1 Libraries/SGM_Luthier_Core.lua} \u8212- required shared runtime; bundles {\f1 lib/dkjson.lua} and {\f1 lib/worker_client.lua})\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\b SGM Audio QC Auditor} ({\f1 Quality Control/SGM_Audio_QC_Auditor.lua})\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\b SGM Neural Stem Split} ({\f1 Stem Processing/SGM_Neural_Stem_Split.lua})\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\b SGM Spectral Luthier Master} ({\f1 Mastering/SGM_Spectral_Luthier_Master.lua})\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\b SGM Spectral Luthier Settings & Diagnostics UI} ({\f1 Mastering/SGM_Luthier_Settings.lua})\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 4.\tx360\tab {\i (Optional)} Install {\b ReaImGui} from the ReaTeam Extensions ReaPack repository for dockable settings, progress/cancel UI, and Before/After report tables. Every script gracefully falls back to REAPER native dialogs and console output when {\f1 ReaImGui} is not installed.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Included Packages\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 | Category | Script | Purpose | | :--- | :--- | :--- | | {\f1 Libraries} | {\f1 SGM_Luthier_Core.lua} | Shared Lua 5.4 runtime ({\f1 [nomain]}): REAPER {\f1 >= 7.0} guard, forward-slash path utilities anchored to {\f1 reaper.GetResourcePath()}, {\f1 SGM_Luthier} ExtState/ProjExtState config, secret-redacting diagnostics logger, atomic undo/UI-refresh helper, bundled RFC 8259 JSON codec ({\f1 lib/dkjson.lua}), and non-blocking worker client ({\f1 lib/worker_client.lua}). | | {\f1 Quality Control} | {\f1 SGM_Audio_QC_Auditor.lua} | Offline, zero-dependency pure-Lua audio QC auditor using REAPER {\f1 CalculateNormalization} (BS.1770 LUFS-I, LUFS-S max, True Peak) and chunked {\f1 defer()} {\f1 AudioAccessor} reads (DC offset, 10th-percentile 50 ms / 50% overlap windowed RMS noise floor, floating-point overs {\f1 > 1.0}, and flat-top hard-clip bursts {\f1 >= 3} consecutive samples at {\f1 >= 0.999} FS). Applies track pass/fail color, drops clip markers, and saves schema-validated {\f1 AuditReceipt} JSON via {\f1 SetProjExtState} inside one atomic undo block. Optional deep mode delegates to {\f1 sgm-luthier audit}. | | {\f1 Stem Processing} | {\f1 SGM_Neural_Stem_Split.lua} | Non-blocking 4-stem separator ({\f1 Drums}, {\f1 Bass}, {\f1 Vocals}, {\f1 Other}). Non-destructive extraction guard exports stretched, pitch-shifted, looped, Take-FX, or compressed takes to a 32-bit float temp WAV via {\f1 AudioAccessor}, or passes {\f1 [D_STARTOFFS, D_LENGTH]} slice offsets directly. Places 4 stems in a balanced parent folder track ({\f1 1 + 0 + 0 + 0 + (-1) == 0}) with explicit {\f1 InsertTrackAtIndex}, {\f1 AddMediaItemToTrack}, {\f1 AddTakeToMediaItem}, {\f1 PCM_Source_CreateFromFile}, {\f1 C_BEATATTACHMODE = 0}, and {\f1 D_PLAYRATE = 1.0} inside one atomic undo block. | | {\f1 Mastering} | {\f1 SGM_Spectral_Luthier_Master.lua} | Non-blocking stem-aware mastering workflow supporting verified backend profiles ({\f1 Streaming_Clean}, {\f1 Cinematic_Pop}, {\f1 Modern_Metal}) and custom true-peak ceiling / target LUFS settings. Imports the mastered WAV onto a loudness-matched A/B reference track aligned to source {\f1 D_POSITION} ({\f1 C_BEATATTACHMODE = 0}, {\f1 D_PLAYRATE = 1.0}), saves {\f1 MasterReceipt} JSON via {\f1 SetProjExtState}, and displays a Before/After report table (LUFS, PLR, Spectral Centroid, True Peak). | | {\f1 Mastering} | {\f1 SGM_Luthier_Settings.lua} | Dockable ReaImGui settings and diagnostics panel (with native fallback if {\f1 ReaImGui} is absent). Configures Local CLI vs Remote GPU API mode, masked API key storage in REAPER ExtState, non-blocking Test Connection / Health Check, and {\b Copy Diagnostics} (REAPER version, OS, mode, and last 50 secret-redacted log lines). |\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Verified Backend Profiles\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 | Profile | Target LUFS-I | True-Peak Ceiling | | :--- | :---: | :---: | | {\f1 Streaming_Clean} | {\f1 -14.0 LUFS} | {\f1 -1.0 dBTP} | | {\f1 Cinematic_Pop} | {\f1 -11.0 LUFS} | {\f1 -1.0 dBTP} | | {\f1 Modern_Metal} | {\f1 -8.0 LUFS} | {\f1 -0.5 dBTP} |\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 True-peak limiting is enforced by a 4x polyphase oversampled lookahead limiter ({\f1 TransparentLimiter}) verified across 44.1 kHz, 48 kHz, and 96 kHz with exact input-to-output sample-count parity.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Backend Setup\par}
+{\pard \ql \f0 \sa180 \li720 \fi0 {\b Note}: {\f1 Quality Control/SGM_Audio_QC_Auditor.lua} runs offline in pure Lua with no Python installation required. Install the Python backend only if you want neural stem splitting, stem-aware mastering, or deep Python QC audits.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Option A: Local Worker via {\f1 uv} (Recommended)\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Requires Python {\f1 >= 3.11} and {\field{\*\fldinst{HYPERLINK "https://docs.astral.sh/uv/"}}{\fldrslt{\ul
+{\f1 uv}
+}}}
+.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \f1 git clone https://github.com/sgm-audio/sgm-reaper-suite.git\line
+cd sgm-reaper-suite\line
+\line
+uv venv .venv --python 3.12\line
+uv pip install --python .venv/bin/python -e "./backend[dev]" pedalboard fastapi python-multipart httpx uvicorn\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 To enable neural 4-stem separation with Demucs ({\f1 htdemucs}):\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \f1 uv pip install --python .venv/bin/python torch torchaudio demucs\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Verify the CLI entrypoint:\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \f1 # macOS / Linux\line
+.venv/bin/sgm-luthier health --json\line
+\line
+# Windows (PowerShell)\line
+.venv\\Scripts\\sgm-luthier.exe health --json\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 In REAPER, run {\b SGM Spectral Luthier Settings & Diagnostics UI}, select {\b Local CLI} mode, set the {\f1 sgm-luthier} executable path (or add it to {\f1 PATH}), and click {\b Test Connection}.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel2 \b \fs28 Option B: Remote GPU Worker (FastAPI)\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Run the hardened FastAPI worker on a GPU host ({\f1 cuda > mps > cpu} auto-selected; {\f1 PYTORCH_ENABLE_MPS_FALLBACK=1} is set automatically on Apple Silicon):\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \f1 export SGM_API_KEY="replace-with-strong-random-secret"\line
+.venv/bin/uvicorn sgm_luthier.server:app --host 0.0.0.0 --port 8000\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 Verified security and transport guarantees:\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Fail-closed Bearer auth}: Unconfigured {\f1 SGM_API_KEY} rejects protected routes ({\f1 503}); missing or invalid {\f1 Authorization: Bearer <token>} returns {\f1 401}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Strict route allowlist} (7 endpoints only):\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\f1 GET /health}\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\f1 POST /jobs/audit}\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\f1 POST /jobs/split}\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\f1 POST /jobs/master}\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\f1 GET /jobs/\{job_id\}}\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\f1 GET /jobs/\{job_id\}/files/\{name\}}\par}
+{\pard \ql \f0 \sa0 \li720 \fi-360 \endash \tx360\tab {\f1 DELETE /jobs/\{job_id\}}\sa180\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Upload & storage hardening}: Streaming upload size cap ({\f1 250 MB} default, {\f1 413} on oversize), WAV {\f1 RIFF}/{\f1 RF64} magic-byte and content-type validation, path-traversal rejection ({\f1 400}), and 24-hour TTL job cleanup.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Secret-safe REAPER client}: {\f1 worker_client.lua} passes the Bearer token via a temporary {\f1 curl -K} config file (deleted immediately after the request), never in process command-line arguments or logs.\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 In REAPER, open {\b SGM Spectral Luthier Settings & Diagnostics UI}, choose {\b Remote GPU API}, enter your HTTPS worker URL and API key, and click {\b Test Connection}.\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Architecture & Schema Guarantees\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Non-blocking REAPER main thread}: All background execution uses {\f1 reaper.ExecProcess(cmd, -1)} (detached async launch) and polls an atomically replaced {\f1 status.json} inside {\f1 reaper.defer()}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Deterministic item placement}: Zero {\f1 reaper.InsertMedia()} calls. Tracks, items, takes, and PCM sources are constructed explicitly with {\f1 C_BEATATTACHMODE = 0} and {\f1 D_PLAYRATE = 1.0}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Cross-language contracts}: All {\f1 JobRequest}, {\f1 JobStatus}, {\f1 AuditReceipt}, and {\f1 MasterReceipt} payloads validate strictly against JSON Schema Draft 2020-12 in {\f1 contracts/schemas.json} ({\f1 schema_version = "1.0.0"}).\sa180\par}
+{\pard \ql \f0 \sa180 \li0 \fi0 \outlinelevel1 \b \fs32 Troubleshooting\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b {\f1 ReaImGui} not installed}: Install {\f1 ReaImGui} via ReaPack (ReaTeam Extensions). Without it, all scripts remain usable via REAPER native prompts and console output.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b {\f1 sgm-luthier} not found on macOS (Finder launch)}: macOS GUI apps do not inherit shell {\f1 PATH}. {\f1 worker_client.lua} automatically probes {\f1 /opt/homebrew/bin}, {\f1 /usr/local/bin}, and {\f1 ~/.local/bin}, or you can set the full binary path in {\f1 SGM_Luthier_Settings.lua}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Windows console window flashing}: Local CLI launches use a hidden-window {\f1 wscript.exe} wrapper rather than a visible {\f1 cmd.exe} window.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b Stale heartbeat ({\f1 > 15s}) or job failure}: Open {\f1 SGM_Luthier_Settings.lua} and click {\b Copy Diagnostics} to inspect the last 50 secret-redacted log lines, and verify {\f1 sgm-luthier health --json} exits {\f1 0}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b HTTP {\f1 401} or {\f1 503} in Remote GPU mode}: Verify {\f1 SGM_API_KEY} is exported in the server environment and matches the API key saved in {\f1 SGM_Luthier_Settings.lua}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b REAPER version error}: REAPER {\f1 >= 7.0} (embedded Lua 5.4) is required by {\f1 Libraries/SGM_Luthier_Core.lua}.\par}
+{\pard \ql \f0 \sa0 \li360 \fi-360 \bullet \tx360\tab {\b MIDI or empty item selected}: Scripts reject invalid selections before opening an undo block, leaving the project undo history unchanged.\sa180\par}
+}
+]]></description>
+    <link rel="website">https://github.com/sgm-audio/sgm-reaper-suite</link>
+  </metadata>
+</index>

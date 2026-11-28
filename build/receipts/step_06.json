@@ -1,0 +1,118 @@
+{
+  "step": "step_06",
+  "status": "PASS",
+  "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
+  "default_branch": "main",
+  "reapack_index_version": "reapack-index 1.2.6",
+  "lua_runtime": "Lua 5.4.6 (/usr/bin/lua5.4, /usr/bin/luac5.4)",
+  "luacheck_version": "1.1.2 (std=lua54)",
+  "python_venv": "/home/antigravity/.venvs/sgm-reaper-suite (Python 3.12.16)",
+  "allowed_paths": [
+    ".reapack-index.conf",
+    "index.xml",
+    ".github/workflows/ci.yml",
+    "README.md",
+    "CHANGELOG.md",
+    "build/receipts/step_06.json"
+  ],
+  "git_diff_files": [
+    ".github/workflows/ci.yml",
+    ".reapack-index.conf",
+    "CHANGELOG.md",
+    "README.md",
+    "build/receipts/step_06.json",
+    "index.xml"
+  ],
+  "red_exit_code": 1,
+  "green_exit_code": 0,
+  "python_tests_passed": 84,
+  "python_tests_failed": 0,
+  "python_coverage_pct": 89.35,
+  "lua_tests_passed": 34,
+  "lua_tests_failed": 0,
+  "reapack_categories": [
+    "Libraries",
+    "Mastering",
+    "Quality Control",
+    "Stem Processing"
+  ],
+  "reapack_packages": {
+    "Libraries": [
+      "SGM_Luthier_Core.lua (provides SGM_Luthier_Core.lua, lib/dkjson.lua, lib/worker_client.lua)"
+    ],
+    "Quality Control": [
+      "SGM_Audio_QC_Auditor.lua"
+    ],
+    "Stem Processing": [
+      "SGM_Neural_Stem_Split.lua"
+    ],
+    "Mastering": [
+      "SGM_Spectral_Luthier_Master.lua",
+      "SGM_Luthier_Settings.lua"
+    ]
+  },
+  "commands_run": [
+    {
+      "cmd": "reapack-index -c --strict --no-progress (RED phase before .reapack-index.conf)",
+      "exit_code": 1,
+      "stdout_tail": "warning: This index is unnamed... Finished checks for 29 packages with 22 failures (backend/ and tests/ scanned without ignore config)"
+    },
+    {
+      "cmd": "reapack-index --rebuild --no-commit --no-progress",
+      "exit_code": 0,
+      "stdout_tail": "1 modified metadata, 4 new categories, 5 new packages, 5 new versions"
+    },
+    {
+      "cmd": "reapack-index -c --strict --no-progress (GREEN phase, zero-warning assertion)",
+      "exit_code": 0,
+      "stdout_tail": "....... Finished checks for 7 packages with 0 failures; ZERO_WARNINGS_OK"
+    },
+    {
+      "cmd": "/home/antigravity/.venvs/sgm-reaper-suite/bin/ruff check --cache-dir /tmp/sgm_ruff_cache backend/src backend/tests",
+      "exit_code": 0,
+      "stdout_tail": "All checks passed!"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/python backend/tests/fixtures/generate_fixtures.py",
+      "exit_code": 0,
+      "stdout_tail": "Generated 10 deterministic WAV fixtures under backend/tests/fixtures/wav/ (seed=42)"
+    },
+    {
+      "cmd": "COVERAGE_FILE=/tmp/sgm_cov PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=backend /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests -m \"not demucs\" -v --cov=sgm_luthier --cov-report=term-missing --cov-fail-under=80",
+      "exit_code": 0,
+      "stdout_tail": "Required test coverage of 80% reached. Total coverage: 89.35% (1878 stmts, 200 miss) — 84 passed, 1 deselected, 2 warnings in 79.34s"
+    },
+    {
+      "cmd": "luac5.4 -p Libraries/SGM_Luthier_Core.lua Libraries/lib/*.lua \"Quality Control/SGM_Audio_QC_Auditor.lua\" \"Stem Processing/SGM_Neural_Stem_Split.lua\" \"Mastering/SGM_Spectral_Luthier_Master.lua\" \"Mastering/SGM_Luthier_Settings.lua\"",
+      "exit_code": 0,
+      "stdout_tail": "(0 syntax errors under Lua 5.4.6)"
+    },
+    {
+      "cmd": "luacheck --no-color Libraries \"Quality Control\" \"Stem Processing\" Mastering tests/lua",
+      "exit_code": 0,
+      "stdout_tail": "Total: 0 warnings / 0 errors in 10 files"
+    },
+    {
+      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua && lua5.4 tests/lua/test_split_master_ui.lua",
+      "exit_code": 0,
+      "stdout_tail": "test_core_and_qc.lua: Summary: 20 passed, 0 failed; test_split_master_ui.lua: Summary: 14 passed, 0 failed (includes cross-language JobRequest validation against contracts/schemas.json)"
+    },
+    {
+      "cmd": "Exact ci.yml Cross-language AuditReceipt & contract schema parity check (lua5.4 SGM_Audio_QC_Auditor.lua -> python jsonschema Draft202012Validator)",
+      "exit_code": 0,
+      "stdout_tail": "Case 1: VALID AuditReceipt (acceptable=True, lufs_i=-14.2, clips=0); Case 2: VALID AuditReceipt (acceptable=False, lufs_i=-12, clips=2); Case 3: VALID AuditReceipt (acceptable=False, lufs_i=None, clips=0)"
+    },
+    {
+      "cmd": "Exact ci.yml index.xml XML & exclusivity verification + PyYAML validation of .github/workflows/ci.yml",
+      "exit_code": 0,
+      "stdout_tail": "VERIFIED index.xml: 4 categories, 7 exclusive targets, 0 forbidden paths; CI_YAML_OK: valid YAML, branches=[main], jobs=['python-dsp', 'lua-reascript', 'reapack-index']"
+    },
+    {
+      "cmd": "Drift & branch checks: git symbolic-ref --short HEAD, grep checks on ci.yml/README.md/CHANGELOG.md/index.xml, and git status --short --untracked-files=all",
+      "exit_code": 0,
+      "stdout_tail": "main; CI_DRIFT_OK; DOCS_DRIFT_OK; INDEX_SOURCES_OK; REAPACK_FINAL_OK; untracked files strictly limited to ALLOWED_PATHS"
+    }
+  ],
+  "drift_check_passed": true,
+  "drift_notes": "All 6 created files strictly inside ALLOWED_PATHS (zero modifications to backend/, contracts/, Libraries/, Quality Control/, Stem Processing/, Mastering/, or tests/). reapack-index -c --strict exits 0 with zero warnings across 7 checked files / 5 packages in 4 categories. index.xml lists every script in Libraries, Quality Control, Stem Processing, and Mastering with 7 exclusive target paths and zero <source> entries from backend/, tests/, contracts/, build/, or .github/. .github/workflows/ci.yml is valid YAML targeting default branch main with zero continue-on-error: true and zero placeholder deploy jobs. README.md and CHANGELOG.md claim only features verified in build/receipts/step_00..05.json."
+}

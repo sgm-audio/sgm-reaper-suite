@@ -1,0 +1,281 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  python-dsp:
+    name: Python DSP (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - windows-latest
+          - macos-14
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install backend and dev dependencies via uv
+        shell: bash
+        run: |
+          uv venv .venv --python 3.12
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            echo "${{ github.workspace }}/.venv/Scripts" >> "$GITHUB_PATH"
+            VENV_PY=".venv/Scripts/python.exe"
+          else
+            echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
+            VENV_PY=".venv/bin/python"
+          fi
+          uv pip install --python "$VENV_PY" \
+            -e "./backend[dev]" \
+            pedalboard \
+            fastapi \
+            python-multipart \
+            httpx \
+            uvicorn
+
+      - name: Lint Python with ruff
+        shell: bash
+        run: ruff check backend/src backend/tests
+
+      - name: Generate deterministic WAV fixtures
+        shell: bash
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: python backend/tests/fixtures/generate_fixtures.py
+
+      - name: Run full pytest suite with >= 80% coverage
+        shell: bash
+        env:
+          PYTHONPATH: backend
+          PYTHONDONTWRITEBYTECODE: "1"
+        run: >
+          pytest backend/tests
+          -m "not demucs"
+          -v
+          --cov=sgm_luthier
+          --cov-report=term-missing
+          --cov-fail-under=80
+
+  lua-reascript:
+    name: Lua 5.4 ReaScripts & Schema Parity
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Lua 5.4 and luacheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4 lua-check
+          lua5.4 -v
+          luacheck --version
+
+      - name: Set up uv and jsonschema for cross-language parity checks
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Install jsonschema
+        run: |
+          uv venv backend/.venv --python 3.12
+          uv pip install --python backend/.venv/bin/python jsonschema
+
+      - name: Syntax check all Lua 5.4 scripts (luac5.4 -p)
+        run: |
+          luac5.4 -p \
+            Libraries/SGM_Luthier_Core.lua \
+            Libraries/lib/*.lua \
+            "Quality Control/SGM_Audio_QC_Auditor.lua" \
+            "Stem Processing/SGM_Neural_Stem_Split.lua" \
+            "Mastering/SGM_Spectral_Luthier_Master.lua" \
+            "Mastering/SGM_Luthier_Settings.lua" \
+            tests/lua/*.lua
+
+      - name: Lint Lua 5.4 scripts with luacheck
+        run: luacheck --no-color Libraries "Quality Control" "Stem Processing" Mastering tests/lua
+
+      - name: Run Lua 5.4 test suites (includes JobRequest schema parity)
+        run: |
+          for test_file in tests/lua/test_*.lua; do
+            echo "=== Running $test_file ==="
+            lua5.4 "$test_file"
+          done
+
+      - name: Cross-language AuditReceipt & contract schema parity check
+        run: |
+          lua5.4 -e '
+            local mock = require("tests.lua.reaper_mock")
+            local sr = 48000
+            local function make_samples(dur, fn)
+              local n = math.floor(sr * dur)
+              local out = {}
+              for f = 0, n - 1 do
+                local v = fn(f)
+                out[#out + 1] = v
+                out[#out + 1] = v
+              end
+              return out
+            end
+            local cases = {
+              {
+                name = "clean",
+                samples = make_samples(3.5, function(f)
+                  if f < sr * 0.5 then return 0.0003 * math.sin(f * 0.1) end
+                  return 0.25 * math.sin(2 * math.pi * 440 * f / sr)
+                end),
+                norm_metrics = { lufs_i = -14.2, lufs_s_max = -12.8, true_peak_dbtp = -1.8, sample_peak_dbfs = -12.04 },
+              },
+              {
+                name = "clipped",
+                samples = make_samples(3.5, function(f)
+                  if f >= 4800 and f < 4812 then return 0.9999 end
+                  if f < sr * 0.5 then return 0.0003 * math.sin(f * 0.1) end
+                  return 0.2 * math.sin(2 * math.pi * 440 * f / sr)
+                end),
+                norm_metrics = { lufs_i = -12.0, lufs_s_max = -11.0, true_peak_dbtp = 0.1, sample_peak_dbfs = -0.001 },
+              },
+              {
+                name = "silence",
+                samples = make_samples(3.0, function() return 0.0 end),
+                norm_metrics = { lufs_i = -1000.0, lufs_s_max = -1000.0, true_peak_dbtp = -1000.0, sample_peak_dbfs = -1000.0 },
+              },
+            }
+            for _, c in ipairs(cases) do
+              local r = mock.new({ resource_path = "/tmp/sgm_ci_qc_" .. c.name })
+              local tr = mock.add_track(r, c.name)
+              local it = mock.add_item_to_track(r, tr, {
+                filename = "/tmp/" .. c.name .. ".wav",
+                position = 0.0,
+                samplerate = sr,
+                channels = 2,
+                samples = c.samples,
+                norm_metrics = c.norm_metrics,
+              })
+              mock.select_items(r, { it })
+              local err = mock.run_script(r, "Quality Control/SGM_Audio_QC_Auditor.lua")
+              assert(err == nil, "QC script failed for " .. c.name .. ": " .. tostring(err))
+              local ok, receipt_json = r.GetProjExtState(0, "SGM_Luthier", "audit_receipt_" .. it.guid)
+              assert(ok == 1 and receipt_json ~= "", "missing AuditReceipt for " .. c.name)
+              io.write(receipt_json .. "\n")
+            end
+          ' | backend/.venv/bin/python -c '
+          import json, sys
+          from pathlib import Path
+          from jsonschema import Draft202012Validator
+
+          schema = json.loads(Path("contracts/schemas.json").read_text(encoding="utf-8"))
+          Draft202012Validator.check_schema(schema)
+          validator = Draft202012Validator({
+              "$schema": schema["$schema"],
+              "$defs": schema["$defs"],
+              "$ref": "#/$defs/AuditReceipt",
+          })
+          lines = [line.strip() for line in sys.stdin if line.strip()]
+          assert len(lines) == 3, f"expected 3 AuditReceipts, got {len(lines)}"
+          for idx, raw in enumerate(lines, start=1):
+              payload = json.loads(raw)
+              validator.validate(payload)
+              acc = payload["acceptable"]
+              lufs = payload["lufs_i"]
+              clips = len(payload["hard_clip_events"])
+              print(f"Case {idx}: VALID AuditReceipt (acceptable={acc}, lufs_i={lufs}, clips={clips})")
+          '
+
+  reapack-index:
+    name: ReaPack Strict Indexing & Exclusivity
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository with full git history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Ruby 3.2
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: "3.2"
+
+      - name: Install pandoc and reapack-index
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pandoc libgit2-dev pkg-config cmake libssl-dev
+          gem install --no-document reapack-index
+          reapack-index --version
+
+      - name: Validate ReaPack headers and exclusivity (--strict, zero warnings)
+        run: |
+          set -o pipefail
+          out="$(reapack-index -c --strict --no-progress 2>&1)"
+          echo "$out"
+          if echo "$out" | grep -qi "warning:"; then
+            echo "ERROR: reapack-index emitted warnings in strict mode"
+            exit 1
+          fi
+
+      - name: Verify index.xml categories, exclusions, and install-path exclusivity
+        run: |
+          python3 -c '
+          import sys
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          tree = ET.parse(Path("index.xml"))
+          root = tree.getroot()
+          assert root.tag == "index", f"unexpected root tag: {root.tag}"
+          assert root.attrib.get("name"), "index.xml must declare a repository name"
+
+          expected_categories = {
+              "Libraries": {"SGM_Luthier_Core.lua"},
+              "Quality Control": {"SGM_Audio_QC_Auditor.lua"},
+              "Stem Processing": {"SGM_Neural_Stem_Split.lua"},
+              "Mastering": {"SGM_Spectral_Luthier_Master.lua", "SGM_Luthier_Settings.lua"},
+          }
+          forbidden_prefixes = ("backend/", "tests/", "contracts/", "build/", ".github/")
+
+          found_categories = {}
+          installed_targets = {}
+
+          for cat in root.findall("category"):
+              cat_name = cat.attrib["name"]
+              pkgs = found_categories.setdefault(cat_name, set())
+              for pkg in cat.findall("reapack"):
+                  pkg_name = pkg.attrib["name"]
+                  pkgs.add(pkg_name)
+                  for ver in pkg.findall("version"):
+                      for src in ver.findall("source"):
+                          url = (src.text or "").strip()
+                          for bad in forbidden_prefixes:
+                              assert f"/{bad}" not in url, f"forbidden path {bad} found in source URL: {url}"
+                          rel_file = src.attrib.get("file", pkg_name)
+                          target = f"{cat_name}/{rel_file}"
+                          if target in installed_targets:
+                              sys.exit(f"EXCLUSIVITY VIOLATION: {target} owned by {installed_targets[target]} and {pkg_name}")
+                          installed_targets[target] = f"{cat_name}/{pkg_name}"
+
+          assert found_categories == expected_categories, (
+              f"Category/package mismatch.\nExpected: {expected_categories}\nFound:    {found_categories}"
+          )
+          print(f"VERIFIED index.xml: {len(found_categories)} categories, {len(installed_targets)} exclusive targets, 0 forbidden paths")
+          '
