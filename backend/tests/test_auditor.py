@@ -422,3 +422,99 @@ def test_auditor_class_and_strict_schema_models() -> None:
         sample_rate=44100,
     )
     validate_against_contract(master.model_dump(mode="json"), "MasterReceipt")
+
+
+def test_non_editable_wheel_bundles_contract_schema(tmp_path: Path) -> None:
+    """DRIFT-07: Non-editable wheels must resolve contracts/schemas.json via package data."""
+    import shutil
+    import subprocess
+    import sys
+
+    uv_bin = shutil.which("uv")
+    assert uv_bin is not None, "uv must be available to build and verify non-editable wheels"
+
+    wheel_site = tmp_path / "wheel_site"
+    backend_dir = REPO_ROOT / "backend"
+
+    install = subprocess.run(
+        [
+            uv_bin,
+            "pip",
+            "install",
+            "--no-deps",
+            "--target",
+            str(wheel_site),
+            str(backend_dir),
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert install.returncode == 0, f"Wheel install failed:\n{install.stdout}\n{install.stderr}"
+
+    probe_code = """
+import json
+import sys
+from pathlib import Path
+
+wheel_site = Path(sys.argv[1]).resolve()
+repo_backend = Path(sys.argv[2]).resolve()
+expected_schema = json.loads(Path(sys.argv[3]).read_text(encoding="utf-8"))
+
+def _is_repo_path(entry: str) -> bool:
+    if not entry:
+        return True
+    try:
+        return Path(entry).resolve().is_relative_to(repo_backend)
+    except OSError:
+        return False
+
+sys.path[:] = [str(wheel_site), *[p for p in sys.path if not _is_repo_path(p)]]
+
+import sgm_luthier.schemas as schemas
+
+mod_path = Path(schemas.__file__).resolve()
+assert mod_path.is_relative_to(wheel_site), f"Expected wheel module, got {mod_path}"
+assert not schemas.CONTRACTS_SCHEMA_PATH.exists(), (
+    f"Expected repo-relative path absent in wheel site: {schemas.CONTRACTS_SCHEMA_PATH}"
+)
+
+loaded = schemas._load_contracts_schema()
+assert loaded == expected_schema, "Bundled wheel schema diverged from contracts/schemas.json"
+
+payload = {
+    "schema_version": "1.0.0",
+    "lufs_i": -18.0,
+    "lufs_s_max": -16.0,
+    "true_peak_dbtp": -3.0,
+    "sample_peak_dbfs": -3.1,
+    "dc_offset": 0.0,
+    "noise_floor_p10_db": -70.0,
+    "float_overs_count": 0,
+    "hard_clip_events": [],
+    "acceptable": True,
+    "rejection_reasons": [],
+}
+schemas.validate_against_contract(payload, "AuditReceipt")
+print("WHEEL_CONTRACT_OK")
+"""
+    probe = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            probe_code,
+            str(wheel_site),
+            str(backend_dir),
+            str(CONTRACTS_PATH),
+        ],
+        cwd=str(tmp_path),
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert probe.returncode == 0, (
+        f"Non-editable wheel schema validation failed (rc={probe.returncode}):\n"
+        f"STDOUT:\n{probe.stdout}\nSTDERR:\n{probe.stderr}"
+    )
+    assert "WHEEL_CONTRACT_OK" in probe.stdout
+

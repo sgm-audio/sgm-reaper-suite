@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from functools import lru_cache
+from importlib import resources
 from pathlib import Path
 from typing import Any, Literal
 
@@ -101,7 +102,10 @@ class MasterReceipt(_StrictContractModel):
 
 @lru_cache(maxsize=1)
 def _load_contracts_schema() -> dict[str, Any]:
-    return json.loads(CONTRACTS_SCHEMA_PATH.read_text(encoding="utf-8"))
+    if CONTRACTS_SCHEMA_PATH.is_file():
+        return json.loads(CONTRACTS_SCHEMA_PATH.read_text(encoding="utf-8"))
+    bundled = resources.files("sgm_luthier").joinpath("_contracts", "schemas.json")
+    return json.loads(bundled.read_text(encoding="utf-8"))
 
 
 @lru_cache(maxsize=16)
