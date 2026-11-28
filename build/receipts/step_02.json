@@ -1,0 +1,256 @@
+{
+  "step": "step_02",
+  "status": "PASS",
+  "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
+  "python_venv": "/home/antigravity/.venvs/sgm-reaper-suite",
+  "allowed_paths": [
+    "backend/src/sgm_luthier/profiles.py",
+    "backend/src/sgm_luthier/analyzer.py",
+    "backend/src/sgm_luthier/rebalancer.py",
+    "backend/src/sgm_luthier/limiter.py",
+    "backend/src/sgm_luthier/splitter.py",
+    "backend/src/sgm_luthier/stem_master.py",
+    "backend/tests/test_limiter.py",
+    "backend/tests/test_stem_master.py",
+    "build/receipts/step_02.json"
+  ],
+  "git_diff_files": [
+    "backend/src/sgm_luthier/analyzer.py",
+    "backend/src/sgm_luthier/limiter.py",
+    "backend/src/sgm_luthier/profiles.py",
+    "backend/src/sgm_luthier/rebalancer.py",
+    "backend/src/sgm_luthier/splitter.py",
+    "backend/src/sgm_luthier/stem_master.py",
+    "backend/tests/test_limiter.py",
+    "backend/tests/test_stem_master.py",
+    "build/receipts/step_02.json"
+  ],
+  "red_exit_code": 2,
+  "green_exit_code": 0,
+  "demucs_real_model_status": "PASS",
+  "demucs_real_model": "htdemucs",
+  "coverage_module": "sgm_luthier",
+  "coverage_pct": 92.94,
+  "per_module_coverage_pct": {
+    "sgm_luthier.__init__": 50.0,
+    "sgm_luthier.analyzer": 94.0,
+    "sgm_luthier.auditor": 90.0,
+    "sgm_luthier.limiter": 95.0,
+    "sgm_luthier.profiles": 94.0,
+    "sgm_luthier.rebalancer": 95.0,
+    "sgm_luthier.schemas": 97.0,
+    "sgm_luthier.splitter": 91.0,
+    "sgm_luthier.stem_master": 99.0
+  },
+  "commands_run": [
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_limiter.py backend/tests/test_stem_master.py -v (RED phase)",
+      "exit_code": 2,
+      "stdout_tail": "ERROR collecting tests/test_limiter.py — ModuleNotFoundError: No module named 'sgm_luthier.limiter'; ERROR collecting tests/test_stem_master.py — ModuleNotFoundError: No module named 'sgm_luthier.analyzer' (2 errors in 4.21s)"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_stem_master.py -m demucs -v",
+      "exit_code": 0,
+      "stdout_tail": "backend/tests/test_stem_master.py::test_real_demucs_htdemucs_on_stereo_44k_clean PASSED [100%] — 1 passed, 15 deselected, 1 warning in 25.32s"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_limiter.py backend/tests/test_stem_master.py -v --cov=sgm_luthier --cov-report=term-missing --cov-fail-under=85 (GREEN phase)",
+      "exit_code": 0,
+      "stdout_tail": "26 passed, 1 warning in 83.75s — Required test coverage of 85% reached. Total coverage: 92.94% (978 stmts, 69 miss)"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=backend /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_auditor.py backend/tests/test_fixtures_integrity.py -v",
+      "exit_code": 0,
+      "stdout_tail": "42 passed in 17.42s (zero regressions on Step 0 and Step 1 suites)"
+    },
+    {
+      "cmd": "/home/antigravity/.venvs/sgm-reaper-suite/bin/ruff check backend/src backend/tests",
+      "exit_code": 0,
+      "stdout_tail": "All checks passed!"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/python -m py_compile backend/src/sgm_luthier/profiles.py backend/src/sgm_luthier/analyzer.py backend/src/sgm_luthier/rebalancer.py backend/src/sgm_luthier/limiter.py backend/src/sgm_luthier/splitter.py backend/src/sgm_luthier/stem_master.py",
+      "exit_code": 0,
+      "stdout_tail": ""
+    },
+    {
+      "cmd": "grep -n \"true_peak_db >\" backend/src/sgm_luthier/limiter.py",
+      "exit_code": 0,
+      "stdout_tail": "98:            if true_peak_db > self.true_peak_ceiling:\n151:            if true_peak_db > self.true_peak_ceiling:"
+    },
+    {
+      "cmd": "grep -rnE \"TODO|FIXME|NotImplementedError|placeholder|mock_url|asyncio\\.sleep|Math\\.random|except Exception:\\s*pass\" backend/src/sgm_luthier/",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero stubs)"
+    },
+    {
+      "cmd": "grep -rniE \"heartmula|rvc|suno\" backend/src/ backend/tests/",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero fake HeartMuLa/RVC/Suno references)"
+    },
+    {
+      "cmd": "grep -rnE \"MagicMock|unittest\\.mock|monkeypatch\" backend/tests/test_limiter.py backend/tests/test_stem_master.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero mocks)"
+    }
+  ],
+  "mastering_receipts_before_after": {
+    "stereo_44k_clean.wav__band_split_test": {
+      "profile": "Streaming_Clean",
+      "separator": "band_split_test",
+      "input_sr": 44100,
+      "output_sr": 44100,
+      "input_frames": 176400,
+      "output_frames": 176400,
+      "sample_count_match": true,
+      "before_lufs_i": -17.999999989438756,
+      "after_lufs_i": -13.928492976380737,
+      "before_true_peak_dbtp": -6.2512738344601715,
+      "after_true_peak_dbtp": -1.0200006167033193,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    },
+    "stereo_44k_clean.wav__demucs": {
+      "profile": "Streaming_Clean",
+      "separator": "demucs",
+      "input_sr": 44100,
+      "output_sr": 44100,
+      "input_frames": 176400,
+      "output_frames": 176400,
+      "sample_count_match": true,
+      "before_lufs_i": -17.999999989438756,
+      "after_lufs_i": -13.92701582558206,
+      "before_true_peak_dbtp": -6.2512738344601715,
+      "after_true_peak_dbtp": -1.0200004223715609,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    },
+    "stereo_48k_clean.wav__band_split_test": {
+      "profile": "Cinematic_Pop",
+      "separator": "band_split_test",
+      "input_sr": 48000,
+      "output_sr": 48000,
+      "input_frames": 192000,
+      "output_frames": 192000,
+      "sample_count_match": true,
+      "before_lufs_i": -18.000000000837733,
+      "after_lufs_i": -10.928222863625614,
+      "before_true_peak_dbtp": -4.957593094917355,
+      "after_true_peak_dbtp": -1.0200008393481375,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    },
+    "stereo_96k_clean.wav__band_split_test": {
+      "profile": "Streaming_Clean",
+      "separator": "band_split_test",
+      "input_sr": 96000,
+      "output_sr": 96000,
+      "input_frames": 384000,
+      "output_frames": 384000,
+      "sample_count_match": true,
+      "before_lufs_i": -18.000000003911758,
+      "after_lufs_i": -13.979172457355059,
+      "before_true_peak_dbtp": -5.5673746355321825,
+      "after_true_peak_dbtp": -1.02000039000145,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    },
+    "mono_44k.wav__band_split_test": {
+      "profile": "Streaming_Clean",
+      "separator": "band_split_test",
+      "input_sr": 44100,
+      "output_sr": 44100,
+      "input_frames": 176400,
+      "output_frames": 176400,
+      "sample_count_match": true,
+      "before_lufs_i": -17.999999988026037,
+      "after_lufs_i": -13.96217872427907,
+      "before_true_peak_dbtp": -2.668329417394439,
+      "after_true_peak_dbtp": -1.0200006257339869,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    },
+    "quad_48k.wav__band_split_test": {
+      "profile": "Streaming_Clean",
+      "separator": "band_split_test",
+      "input_sr": 48000,
+      "output_sr": 48000,
+      "input_frames": 192000,
+      "output_frames": 192000,
+      "sample_count_match": true,
+      "before_lufs_i": -18.000000001513882,
+      "after_lufs_i": -13.917840940607897,
+      "before_true_peak_dbtp": -8.470467390082945,
+      "after_true_peak_dbtp": -1.0200012845767137,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    },
+    "float32_overs.wav__band_split_test": {
+      "profile": "Streaming_Clean",
+      "separator": "band_split_test",
+      "input_sr": 48000,
+      "output_sr": 48000,
+      "input_frames": 192000,
+      "output_frames": 192000,
+      "sample_count_match": true,
+      "before_lufs_i": -8.75145647636504,
+      "after_lufs_i": -13.965865226082958,
+      "before_true_peak_dbtp": 3.033657268295205,
+      "after_true_peak_dbtp": -1.0199999536861584,
+      "before_float_overs": 4153,
+      "after_float_overs": 0
+    },
+    "silence_3s.wav__band_split_test": {
+      "profile": "Streaming_Clean",
+      "separator": "band_split_test",
+      "input_sr": 44100,
+      "output_sr": 44100,
+      "input_frames": 132300,
+      "output_frames": 132300,
+      "sample_count_match": true,
+      "before_lufs_i": null,
+      "after_lufs_i": null,
+      "before_true_peak_dbtp": -120.0,
+      "after_true_peak_dbtp": -120.0,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    },
+    "short_200ms.wav__band_split_test": {
+      "profile": "Streaming_Clean",
+      "separator": "band_split_test",
+      "input_sr": 44100,
+      "output_sr": 44100,
+      "input_frames": 8820,
+      "output_frames": 8820,
+      "sample_count_match": true,
+      "before_lufs_i": null,
+      "after_lufs_i": null,
+      "before_true_peak_dbtp": -8.93569512675313,
+      "after_true_peak_dbtp": -7.638520465021806,
+      "before_float_overs": 0,
+      "after_float_overs": 0
+    }
+  },
+  "sample_count_parity_proof": {
+    "stereo_44k_clean.wav": {
+      "sample_rate": 44100,
+      "input_frames": 176400,
+      "output_frames": 176400,
+      "exact_match": true
+    },
+    "stereo_48k_clean.wav": {
+      "sample_rate": 48000,
+      "input_frames": 192000,
+      "output_frames": 192000,
+      "exact_match": true
+    },
+    "stereo_96k_clean.wav": {
+      "sample_rate": 96000,
+      "input_frames": 384000,
+      "output_frames": 384000,
+      "exact_match": true
+    }
+  },
+  "drift_check_passed": true,
+  "drift_notes": "Verified limiter.py strictly checks true_peak_db > self.true_peak_ceiling (never > 0.0); MasterReceipt validates strictly against contracts/schemas.json Draft 2020-12 with zero extra/missing keys; exact sample-count parity verified across 44.1k (176400), 48k (192000), and 96k (384000); real Demucs htdemucs verified on stereo_44k_clean.wav; zero mocks, zero stubs, zero HeartMuLa/RVC/Suno references; all 9 created files stay strictly inside ALLOWED_PATHS."
+}
