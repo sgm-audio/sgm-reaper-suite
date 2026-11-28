@@ -1,0 +1,237 @@
+{
+  "step": "step_01",
+  "status": "PASS",
+  "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
+  "python_venv": "/home/antigravity/.venvs/sgm-reaper-suite",
+  "allowed_paths": [
+    "backend/src/sgm_luthier/__init__.py",
+    "backend/src/sgm_luthier/schemas.py",
+    "backend/src/sgm_luthier/auditor.py",
+    "backend/tests/test_auditor.py",
+    "build/receipts/step_01.json"
+  ],
+  "git_diff_files": [
+    "backend/src/sgm_luthier/__init__.py",
+    "backend/src/sgm_luthier/auditor.py",
+    "backend/src/sgm_luthier/schemas.py",
+    "backend/tests/test_auditor.py",
+    "build/receipts/step_01.json"
+  ],
+  "red_exit_code": 2,
+  "green_exit_code": 0,
+  "coverage_module": "sgm_luthier.auditor",
+  "coverage_pct": 95.27,
+  "commands_run": [
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_auditor.py -v (RED phase)",
+      "exit_code": 2,
+      "stdout_tail": "ERROR collecting tests/test_auditor.py — ModuleNotFoundError: No module named 'sgm_luthier' (1 error in 2.25s)"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_auditor.py -v --cov=sgm_luthier.auditor --cov-report=term-missing --cov-fail-under=90 (GREEN phase)",
+      "exit_code": 0,
+      "stdout_tail": "24 passed in 8.01s — Total coverage: 95.27% (169 stmts, 8 miss)"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=backend /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests -v",
+      "exit_code": 0,
+      "stdout_tail": "42 passed in 7.50s (test_auditor.py + test_fixtures_integrity.py)"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/python -m py_compile backend/src/sgm_luthier/auditor.py backend/src/sgm_luthier/schemas.py backend/src/sgm_luthier/__init__.py",
+      "exit_code": 0,
+      "stdout_tail": ""
+    },
+    {
+      "cmd": "/home/antigravity/.venvs/sgm-reaper-suite/bin/ruff check backend/src/sgm_luthier backend/tests/test_auditor.py",
+      "exit_code": 0,
+      "stdout_tail": "All checks passed!"
+    },
+    {
+      "cmd": "grep -nE \"MagicMock|unittest\\.mock|monkeypatch\" backend/tests/test_auditor.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero mocks)"
+    },
+    {
+      "cmd": "grep -nE \"TODO|FIXME|placeholder|pass\\s*$\" backend/src/sgm_luthier/auditor.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero stubs)"
+    },
+    {
+      "cmd": "grep -nE \"^[0-9]+\\|\" backend/src/sgm_luthier/auditor.py",
+      "exit_code": 1,
+      "stdout_tail": "(empty — zero line-number prefixes)"
+    }
+  ],
+  "measured_metrics": {
+    "stereo_44k_clean.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -17.999999989438756,
+      "lufs_s_max": -17.464580678103697,
+      "true_peak_dbtp": -6.2512738344601715,
+      "sample_peak_dbfs": -6.318548821321178,
+      "dc_offset": -5.948503001206586e-08,
+      "noise_floor_p10_db": -69.48534790807584,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": true,
+      "rejection_reasons": []
+    },
+    "stereo_48k_clean.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -18.000000000837733,
+      "lufs_s_max": -17.46454296042201,
+      "true_peak_dbtp": -4.957593094917355,
+      "sample_peak_dbfs": -4.984169940865418,
+      "dc_offset": -5.936622619628906e-08,
+      "noise_floor_p10_db": -69.24171421514464,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": true,
+      "rejection_reasons": []
+    },
+    "stereo_96k_clean.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -18.000000003911758,
+      "lufs_s_max": -17.464493033923215,
+      "true_peak_dbtp": -5.5673746355321825,
+      "sample_peak_dbfs": -5.572902010563253,
+      "dc_offset": -5.945470184087753e-08,
+      "noise_floor_p10_db": -69.04352917887553,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": true,
+      "rejection_reasons": []
+    },
+    "mono_44k.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -17.999999988026037,
+      "lufs_s_max": -17.46314578334801,
+      "true_peak_dbtp": -2.668329417394439,
+      "sample_peak_dbfs": -2.8569155310003724,
+      "dc_offset": -5.933500471569243e-08,
+      "noise_floor_p10_db": -66.18026395106374,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": true,
+      "rejection_reasons": []
+    },
+    "quad_48k.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -18.000000001513882,
+      "lufs_s_max": -17.46571215867831,
+      "true_peak_dbtp": -8.470467390082945,
+      "sample_peak_dbfs": -9.086339710601363,
+      "dc_offset": -5.941527585188548e-08,
+      "noise_floor_p10_db": -72.78551756618158,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": true,
+      "rejection_reasons": []
+    },
+    "float32_overs.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -8.75145647636504,
+      "lufs_s_max": -9.018730882647938,
+      "true_peak_dbtp": 3.033657268295205,
+      "sample_peak_dbfs": 3.000000185367711,
+      "dc_offset": -3.687960825615732e-12,
+      "noise_floor_p10_db": -70.57262414252706,
+      "float_overs_count": 4153,
+      "hard_clip_events": [],
+      "acceptable": false,
+      "rejection_reasons": [
+        "Floating-point overs detected: 4153 sample(s) exceed 0 dBFS (sample peak +3.00 dBFS)"
+      ]
+    },
+    "clipped_24bit.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -21.305784290833206,
+      "lufs_s_max": -20.857019791453983,
+      "true_peak_dbtp": 0.06837185708071589,
+      "sample_peak_dbfs": -1.0354387945871882e-06,
+      "dc_offset": 0.0007150979167750092,
+      "noise_floor_p10_db": -74.0477881613616,
+      "float_overs_count": 0,
+      "hard_clip_events": [
+        {
+          "time_sec": 0.5,
+          "duration_ms": 1.99546485260771,
+          "channel": 0
+        },
+        {
+          "time_sec": 1.1,
+          "duration_ms": 1.99546485260771,
+          "channel": 1
+        },
+        {
+          "time_sec": 1.8,
+          "duration_ms": 1.99546485260771,
+          "channel": 0
+        },
+        {
+          "time_sec": 2.5,
+          "duration_ms": 1.99546485260771,
+          "channel": 1
+        },
+        {
+          "time_sec": 3.2,
+          "duration_ms": 1.99546485260771,
+          "channel": 0
+        }
+      ],
+      "acceptable": false,
+      "rejection_reasons": [
+        "Hard clipping detected: 5 flat-top burst(s) >= 0.999 FS"
+      ]
+    },
+    "short_200ms.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": null,
+      "lufs_s_max": null,
+      "true_peak_dbtp": -8.93569512675313,
+      "sample_peak_dbfs": -8.9412225017842,
+      "dc_offset": -3.476828133978811e-05,
+      "noise_floor_p10_db": -15.05365974967051,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": false,
+      "rejection_reasons": [
+        "Audio too short for BS.1770 loudness measurement: 0.200s (< 0.400s minimum)"
+      ]
+    },
+    "silence_3s.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": null,
+      "lufs_s_max": null,
+      "true_peak_dbtp": -120.0,
+      "sample_peak_dbfs": -120.0,
+      "dc_offset": 0.0,
+      "noise_floor_p10_db": -120.0,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": false,
+      "rejection_reasons": [
+        "Audio is digital silence or below gating threshold (sample peak -120.0 dBFS)"
+      ]
+    },
+    "dc_offset.wav": {
+      "schema_version": "1.0.0",
+      "lufs_i": -21.28869173707895,
+      "lufs_s_max": -20.753315580256352,
+      "true_peak_dbtp": -5.532687699227168,
+      "sample_peak_dbfs": -6.020599913279624,
+      "dc_offset": 0.14999994052443105,
+      "noise_floor_p10_db": -16.492030769330576,
+      "float_overs_count": 0,
+      "hard_clip_events": [],
+      "acceptable": false,
+      "rejection_reasons": [
+        "Excessive DC offset detected: +0.1500 (threshold +/-0.0100)",
+        "High noise floor: p10 frame RMS -16.49 dBFS (threshold -40.0 dBFS)"
+      ]
+    }
+  },
+  "drift_check_passed": true,
+  "drift_notes": "Zero mocks in backend/tests/test_auditor.py; zero TODO/FIXME/placeholder/pass stubs and zero line-number prefixes in backend/src/sgm_luthier/auditor.py; all 5 created files stay strictly inside ALLOWED_PATHS."
+}
