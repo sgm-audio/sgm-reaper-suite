@@ -1,0 +1,258 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sgm-audio.dev/schemas/sgm-reaper-suite/v1/schemas.json",
+  "title": "sgm-reaper-suite IPC and Receipt Schemas",
+  "description": "Immutable machine-readable JSON Schema Draft 2020-12 contract definitions for JobRequest, JobStatus, AuditReceipt, and MasterReceipt.",
+  "oneOf": [
+    { "$ref": "#/$defs/JobRequest" },
+    { "$ref": "#/$defs/JobStatus" },
+    { "$ref": "#/$defs/AuditReceipt" },
+    { "$ref": "#/$defs/MasterReceipt" }
+  ],
+  "$defs": {
+    "JobRequest": {
+      "type": "object",
+      "description": "Asynchronous job request dispatched from REAPER to the Python DSP worker.",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "op",
+        "input_wav",
+        "output_dir",
+        "profile",
+        "sample_rate",
+        "channels",
+        "slice_start_sec",
+        "slice_len_sec",
+        "true_peak_ceiling_dbtp",
+        "target_lufs"
+      ],
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "type": "string",
+          "enum": ["audit", "split", "master"]
+        },
+        "input_wav": {
+          "type": "string",
+          "minLength": 1
+        },
+        "output_dir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile": {
+          "type": ["string", "null"]
+        },
+        "sample_rate": {
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 384000
+        },
+        "channels": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 64
+        },
+        "slice_start_sec": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "slice_len_sec": {
+          "type": ["number", "null"],
+          "exclusiveMinimum": 0.0
+        },
+        "true_peak_ceiling_dbtp": {
+          "type": "number",
+          "minimum": -24.0,
+          "maximum": 0.0
+        },
+        "target_lufs": {
+          "type": "number",
+          "minimum": -60.0,
+          "maximum": 0.0
+        }
+      }
+    },
+    "JobStatus": {
+      "type": "object",
+      "description": "Atomic status heartbeat written by the worker and polled by REAPER via reaper.defer.",
+      "additionalProperties": false,
+      "required": [
+        "job_id",
+        "state",
+        "progress_pct",
+        "stage",
+        "pid",
+        "heartbeat_ts",
+        "outputs",
+        "error"
+      ],
+      "properties": {
+        "job_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "state": {
+          "type": "string",
+          "enum": ["queued", "running", "done", "failed", "cancelled"]
+        },
+        "progress_pct": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 100.0
+        },
+        "stage": {
+          "type": "string"
+        },
+        "pid": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "heartbeat_ts": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "outputs": {
+          "type": "object"
+        },
+        "error": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "HardClipEvent": {
+      "type": "object",
+      "description": "Sample-accurate flat-top hard clipping burst event.",
+      "additionalProperties": false,
+      "required": [
+        "time_sec",
+        "duration_ms",
+        "channel"
+      ],
+      "properties": {
+        "time_sec": {
+          "type": "number",
+          "minimum": 0.0
+        },
+        "duration_ms": {
+          "type": "number",
+          "exclusiveMinimum": 0.0
+        },
+        "channel": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "AuditReceipt": {
+      "type": "object",
+      "description": "Deterministic audio QC audit receipt.",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "lufs_i",
+        "lufs_s_max",
+        "true_peak_dbtp",
+        "sample_peak_dbfs",
+        "dc_offset",
+        "noise_floor_p10_db",
+        "float_overs_count",
+        "hard_clip_events",
+        "acceptable",
+        "rejection_reasons"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "lufs_i": {
+          "type": ["number", "null"]
+        },
+        "lufs_s_max": {
+          "type": ["number", "null"]
+        },
+        "true_peak_dbtp": {
+          "type": "number"
+        },
+        "sample_peak_dbfs": {
+          "type": "number"
+        },
+        "dc_offset": {
+          "type": "number"
+        },
+        "noise_floor_p10_db": {
+          "type": "number"
+        },
+        "float_overs_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hard_clip_events": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/HardClipEvent" }
+        },
+        "acceptable": {
+          "type": "boolean"
+        },
+        "rejection_reasons": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "MasterReceipt": {
+      "type": "object",
+      "description": "Deterministic mastering pipeline receipt.",
+      "additionalProperties": false,
+      "required": [
+        "schema_version",
+        "profile",
+        "input_metrics",
+        "output_metrics",
+        "stems_metrics",
+        "output_wav",
+        "sample_count_match",
+        "sample_rate"
+      ],
+      "properties": {
+        "schema_version": {
+          "type": "string",
+          "const": "1.0.0"
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "input_metrics": {
+          "$ref": "#/$defs/AuditReceipt"
+        },
+        "output_metrics": {
+          "$ref": "#/$defs/AuditReceipt"
+        },
+        "stems_metrics": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/AuditReceipt"
+          }
+        },
+        "output_wav": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sample_count_match": {
+          "type": "boolean"
+        },
+        "sample_rate": {
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 384000
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "step": "step_00",
+  "status": "PASS",
+  "repo_root": "/home/antigravity/sgm-reaper-suite",
+  "python_venv": "/home/antigravity/.venvs/sgm-reaper-suite",
+  "git_diff_files": [
+    "CONSTITUTION.md",
+    "backend/pyproject.toml",
+    "backend/tests/fixtures/generate_fixtures.py",
+    "backend/tests/test_fixtures_integrity.py",
+    "build/receipts/step_00.json",
+    "contracts/schemas.json"
+  ],
+  "commands_run": [
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=backend /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_fixtures_integrity.py -v (RED phase)",
+      "exit_code": 1,
+      "stdout_tail": "17 failed, 1 passed in 4.24s (missing fixtures and generate_fixtures.py before implementation)"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/python -c \"import json; from jsonschema import Draft202012Validator; s = json.load(open('contracts/schemas.json')); Draft202012Validator.check_schema(s); print('VALID Draft 2020-12:', list(s['$defs'].keys()))\"",
+      "exit_code": 0,
+      "stdout_tail": "VALID Draft 2020-12: ['JobRequest', 'JobStatus', 'HardClipEvent', 'AuditReceipt', 'MasterReceipt']"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /home/antigravity/.venvs/sgm-reaper-suite/bin/python backend/tests/fixtures/generate_fixtures.py",
+      "exit_code": 0,
+      "stdout_tail": "Generated 10 deterministic WAV fixtures under backend/tests/fixtures/wav/ (seed=42)"
+    },
+    {
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=backend /home/antigravity/.venvs/sgm-reaper-suite/bin/pytest backend/tests/test_fixtures_integrity.py -v (GREEN phase)",
+      "exit_code": 0,
+      "stdout_tail": "18 passed in 4.56s"
+    },
+    {
+      "cmd": "/home/antigravity/.venvs/sgm-reaper-suite/bin/ruff check backend/tests/fixtures/generate_fixtures.py backend/tests/test_fixtures_integrity.py",
+      "exit_code": 0,
+      "stdout_tail": "All checks passed!"
+    },
+    {
+      "cmd": "git status --short --untracked-files=all",
+      "exit_code": 0,
+      "stdout_tail": "?? CONSTITUTION.md\n?? backend/pyproject.toml\n?? backend/tests/fixtures/generate_fixtures.py\n?? backend/tests/test_fixtures_integrity.py\n?? contracts/schemas.json"
+    }
+  ],
+  "fixture_output_dir": "backend/tests/fixtures/wav",
+  "fixture_checksums": {
+    "clipped_24bit.wav": "9591aac09b5900d276ff80e12ac84214a92531c138a5f278f5a5bc6830386137",
+    "dc_offset.wav": "e3e7b171b90325d699f1017df97990f02ac32a8ebbe8f782ea6a3d668b24e774",
+    "float32_overs.wav": "540163abed31472c74924147467a338218b6058f2e74a276ec2d50aa5c7ea38c",
+    "mono_44k.wav": "dc77887a4d274c24bc5484268a1c2d8df40e4540c80dced09b6cc1e0dd008360",
+    "quad_48k.wav": "6e6c8ae14763e5b03778e64988ec86c41a1c2a6f6b04aa9ee6ddf4310619a021",
+    "short_200ms.wav": "e31fce0cded7383d56dc946e1a6edcffde88a87c1026fff47afe31f32c2b2c67",
+    "silence_3s.wav": "b8089de8ede8eb69f5d96c97741feedd80f728993a657f7892a61d43de75acc9",
+    "stereo_44k_clean.wav": "9c1fe79c22ebf330efe8eaa18c235038854dd38e8a5eb1eee9ff02e3004d4e89",
+    "stereo_48k_clean.wav": "7087a4c020822a8c57bf415e49dbae4f404e0b7bad9f24288845b51049abd303",
+    "stereo_96k_clean.wav": "1ffd7d2906820c1dca46bdff58e1e7914d95a4547a80f27579c3ab3bf0ed349c"
+  },
+  "drift_check_passed": true,
+  "drift_notes": "Zero files in backend/src/** or **/*.lua; zero mocks or stubs in code; local .git/info/exclude ignores runtime caches and generated binary WAVs under backend/tests/fixtures/wav/."
+}
