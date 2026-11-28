@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<index version="1" name="SGM REAPER Suite" commit="3f7c907c5e69515857ceee2b4d3c91a6cfebbcba">
+<index version="1" name="SGM REAPER Suite" commit="eaff98f4397802dd4c0dfb0a5ad08088f280735b">
   <category name="Libraries">
     <reapack name="SGM_Luthier_Core.lua" type="script" desc="SGM Spectral Luthier Core Library">
       <metadata>
@@ -19,10 +19,12 @@
 ]]></description>
       </metadata>
       <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:02:43Z">
-        <changelog><![CDATA[- Initial release of SGM Luthier Lua 5.4 core library, RFC 8259 JSON codec, and non-blocking worker client.]]></changelog>
-        <source>https://github.com/sgm-audio/sgm-reaper-suite/raw/6c7d54cab45460ee0a82a6d853f3c09f2d8aa365/Libraries/SGM_Luthier_Core.lua</source>
-        <source file="lib/dkjson.lua">https://github.com/sgm-audio/sgm-reaper-suite/raw/6c7d54cab45460ee0a82a6d853f3c09f2d8aa365/Libraries/lib/dkjson.lua</source>
-        <source file="lib/worker_client.lua">https://github.com/sgm-audio/sgm-reaper-suite/raw/6c7d54cab45460ee0a82a6d853f3c09f2d8aa365/Libraries/lib/worker_client.lua</source>
+        <changelog><![CDATA[- Initial release of SGM Luthier Lua 5.4 core library, RFC 8259 JSON codec, and non-blocking worker client.
+- Hardened remote GPU worker client: full split/master WAV downloads, master form fields,
+  and deferred curl auth config cleanup on cancel.]]></changelog>
+        <source>https://github.com/sgm-audio/sgm-reaper-suite/raw/eaff98f4397802dd4c0dfb0a5ad08088f280735b/Libraries/SGM_Luthier_Core.lua</source>
+        <source file="lib/dkjson.lua">https://github.com/sgm-audio/sgm-reaper-suite/raw/eaff98f4397802dd4c0dfb0a5ad08088f280735b/Libraries/lib/dkjson.lua</source>
+        <source file="lib/worker_client.lua">https://github.com/sgm-audio/sgm-reaper-suite/raw/eaff98f4397802dd4c0dfb0a5ad08088f280735b/Libraries/lib/worker_client.lua</source>
       </version>
     </reapack>
   </category>
@@ -44,7 +46,7 @@
       <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:34:32Z">
         <changelog><![CDATA[- Initial release of dockable ReaImGui settings & diagnostics window with missing-ReaImGui fallback,
   masked API key entry, non-blocking Local/Remote health check, and redacted Copy Diagnostics.]]></changelog>
-        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/3f7c907c5e69515857ceee2b4d3c91a6cfebbcba/Mastering/SGM_Luthier_Settings.lua</source>
+        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/177b0bc99987317123ad61d32b9e379f10d6386b/Mastering/SGM_Luthier_Settings.lua</source>
       </version>
     </reapack>
     <reapack name="SGM_Spectral_Luthier_Master.lua" type="script" desc="SGM Spectral Luthier Master (Stem-Aware Mastering &amp; Loudness-Matched A/B)">
@@ -66,7 +68,7 @@
       <version name="1.0.0" author="Scott Mills / SGM Studios" time="2026-11-28T18:34:32Z">
         <changelog><![CDATA[- Initial release of stem-aware spectral mastering workflow with profile/ceiling selector,
   loudness-matched A/B reference track import, MasterReceipt persistence, and Before/After report table.]]></changelog>
-        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/3f7c907c5e69515857ceee2b4d3c91a6cfebbcba/Mastering/SGM_Spectral_Luthier_Master.lua</source>
+        <source main="main">https://github.com/sgm-audio/sgm-reaper-suite/raw/177b0bc99987317123ad61d32b9e379f10d6386b/Mastering/SGM_Spectral_Luthier_Master.lua</source>
       </version>
     </reapack>
   </category>

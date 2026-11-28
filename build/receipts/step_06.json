@@ -1,28 +1,33 @@
 {
   "step": "step_06",
   "status": "PASS",
-  "remediation": "DRIFT-04",
+  "remediation": "DRIFT-04 + stale index.xml commit SHA parity & CHANGELOG sync",
   "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
   "default_branch": "main",
   "reapack_index_version": "reapack-index 1.2.6",
   "lua_runtime": "Lua 5.4.6 (/usr/bin/lua5.4, /usr/bin/luac5.4)",
   "luacheck_version": "1.1.2 (std=lua54)",
-  "python_venv": "/tmp/sgm_venv_dev (Python 3.12.16, installed via uv pip install -e ./backend[dev])",
+  "python_venv": "/tmp/sgm_verify_venv (Python 3.12.16, installed via uv pip install -e ./backend[dev])",
   "allowed_paths": [
     ".github/workflows/ci.yml",
+    "CHANGELOG.md",
+    "Libraries/SGM_Luthier_Core.lua",
     "README.md",
     "index.xml",
+    "backend/tests/test_server_api.py",
     "build/receipts/step_06.json"
   ],
   "git_diff_files": [
     ".github/workflows/ci.yml",
-    "README.md",
+    "CHANGELOG.md",
+    "Libraries/SGM_Luthier_Core.lua",
+    "backend/tests/test_server_api.py",
     "index.xml",
     "build/receipts/step_06.json"
   ],
   "red_exit_code": 1,
   "green_exit_code": 0,
-  "python_tests_passed": 86,
+  "python_tests_passed": 88,
   "python_tests_skipped": 1,
   "python_tests_failed": 0,
   "python_coverage_pct": 89.35,
@@ -36,29 +41,29 @@
   ],
   "reapack_packages": {
     "Libraries": [
-      "SGM_Luthier_Core.lua (provides SGM_Luthier_Core.lua, lib/dkjson.lua, lib/worker_client.lua)"
+      "SGM_Luthier_Core.lua (provides SGM_Luthier_Core.lua, lib/dkjson.lua, lib/worker_client.lua — indexed at eaff98f)"
     ],
     "Quality Control": [
-      "SGM_Audio_QC_Auditor.lua"
+      "SGM_Audio_QC_Auditor.lua (indexed at 6c7d54c)"
     ],
     "Stem Processing": [
-      "SGM_Neural_Stem_Split.lua"
+      "SGM_Neural_Stem_Split.lua (indexed at 3f7c907)"
     ],
     "Mastering": [
-      "SGM_Spectral_Luthier_Master.lua",
-      "SGM_Luthier_Settings.lua"
+      "SGM_Spectral_Luthier_Master.lua (indexed at 177b0bc)",
+      "SGM_Luthier_Settings.lua (indexed at 177b0bc)"
     ]
   },
   "commands_run": [
     {
-      "cmd": "COVERAGE_FILE=/tmp/sgm_cov PYTHONDONTWRITEBYTECODE=1 /tmp/sgm_venv_dev/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests -v (RED phase before index.xml rebuild)",
+      "cmd": "PYTHONDONTWRITEBYTECODE=1 /tmp/sgm_verify_venv/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests/test_server_api.py -k \"test_docs_match or test_index_xml_sources\" -v (RED phase)",
       "exit_code": 1,
-      "stdout_tail": "FAILED backend/tests/test_server_api.py::test_docs_match_unconfigured_api_key_401_status — AssertionError: index.xml must not claim HTTP 503 for unconfigured SGM_API_KEY (1 failed, 85 passed, 1 skipped)"
+      "stdout_tail": "FAILED test_docs_match_unconfigured_api_key_401_status (CHANGELOG.md still references stale macos-14 runner); FAILED test_index_xml_sources_match_working_tree_blobs (Stale index.xml <source> commits: Libraries/lib/worker_client.lua at 6c7d54c, Mastering/SGM_Luthier_Settings.lua at 3f7c907, Mastering/SGM_Spectral_Luthier_Master.lua at 3f7c907)"
     },
     {
-      "cmd": "reapack-index --rebuild --no-commit --no-progress",
+      "cmd": "reapack-index --rebuild --no-commit --no-progress (after rebasing onto origin/main 130bba9 -> eaff98f)",
       "exit_code": 0,
-      "stdout_tail": "1 modified metadata, 4 new categories, 5 new packages, 5 new versions"
+      "stdout_tail": "4 new categories, 5 new packages, 5 new versions (updated commit=eaff98f, Libraries/* -> eaff98f, Mastering/* -> 177b0bc)"
     },
     {
       "cmd": "reapack-index -c --strict --no-progress (GREEN phase, zero-warning assertion)",
@@ -66,36 +71,26 @@
       "stdout_tail": "....... Finished checks for 7 packages with 0 failures; ZERO_WARNINGS_OK"
     },
     {
-      "cmd": "/tmp/sgm_venv_dev/bin/ruff check --cache-dir /tmp/sgm_ruff_cache backend/src backend/tests",
+      "cmd": "/tmp/sgm_verify_venv/bin/ruff check --cache-dir /tmp/sgm_ruff_cache backend/src backend/tests && luac5.4 -p ... && luacheck --no-color Libraries \"Quality Control\" \"Stem Processing\" Mastering tests/lua",
       "exit_code": 0,
-      "stdout_tail": "All checks passed!"
+      "stdout_tail": "All checks passed!; Total: 0 warnings / 0 errors in 10 files"
     },
     {
-      "cmd": "test ! -d backend/tests/fixtures/wav && COVERAGE_FILE=/tmp/sgm_cov PYTHONDONTWRITEBYTECODE=1 /tmp/sgm_venv_dev/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests -v --cov=sgm_luthier --cov-report=term-missing --cov-fail-under=80 && test ! -d backend/tests/fixtures/wav (GREEN cold-checkout bare pytest)",
+      "cmd": "uv venv --clear backend/.venv --python 3.12 && uv pip install --python backend/.venv/bin/python -e \"./backend\" && lua5.4 tests/lua/test_core_and_qc.lua && lua5.4 tests/lua/test_split_master_ui.lua && rm -rf backend/.venv",
       "exit_code": 0,
-      "stdout_tail": "COLD_CHECKOUT_CONFIRMED; Required test coverage of 80% reached. Total coverage: 89.35% (1878 stmts, 200 miss) — 86 passed, 1 skipped, 1 warning in 61.20s; AUTO_CLEANUP_CONFIRMED"
+      "stdout_tail": "test_core_and_qc.lua: Summary: 24 passed, 0 failed; test_split_master_ui.lua: Summary: 16 passed, 0 failed"
     },
     {
-      "cmd": "luac5.4 -p Libraries/SGM_Luthier_Core.lua Libraries/lib/*.lua \"Quality Control/SGM_Audio_QC_Auditor.lua\" \"Stem Processing/SGM_Neural_Stem_Split.lua\" \"Mastering/SGM_Spectral_Luthier_Master.lua\" \"Mastering/SGM_Luthier_Settings.lua\" tests/lua/*.lua && luacheck --no-color Libraries \"Quality Control\" \"Stem Processing\" Mastering tests/lua",
+      "cmd": "test ! -d backend/tests/fixtures/wav && COVERAGE_FILE=/tmp/sgm_cov PYTHONDONTWRITEBYTECODE=1 /tmp/sgm_verify_venv/bin/pytest -o cache_dir=/tmp/sgm_pytest_cache backend/tests -v --cov=sgm_luthier --cov-report=term-missing --cov-fail-under=80 && test ! -d backend/tests/fixtures/wav && echo COLD_CHECKOUT_AND_CLEANUP_OK",
       "exit_code": 0,
-      "stdout_tail": "Total: 0 warnings / 0 errors in 10 files"
+      "stdout_tail": "Required test coverage of 80% reached. Total coverage: 89.35% (1897 stmts, 202 miss) — 88 passed, 1 skipped, 1 warning in 74.61s; COLD_CHECKOUT_AND_CLEANUP_OK"
     },
     {
-      "cmd": "uv venv --clear backend/.venv --python 3.12 && uv pip install --python backend/.venv/bin/python -e \"./backend\" && lua5.4 tests/lua/test_core_and_qc.lua && lua5.4 tests/lua/test_split_master_ui.lua",
-      "exit_code": 0,
-      "stdout_tail": "test_core_and_qc.lua: Summary: 24 passed, 0 failed; test_split_master_ui.lua: Summary: 16 passed, 0 failed (verified soundfile, jsonschema, and PROFILE_REGISTRY cross-language parity)"
-    },
-    {
-      "cmd": "index.xml XML & exclusivity verification + ruby -ryaml validation of .github/workflows/ci.yml",
-      "exit_code": 0,
-      "stdout_tail": "VERIFIED index.xml: 4 categories, 7 exclusive targets, 0 forbidden paths; CI_YAML_OK: jobs=[\"python-dsp\", \"lua-reascript\", \"reapack-index\"]"
-    },
-    {
-      "cmd": "Hallucination & Drift Audit: ! grep -n \"503\" README.md index.xml && test -z \"$(git diff --stat contracts/schemas.json)\"",
+      "cmd": "Hallucination & Drift Audit: ! grep -n \"503\" README.md index.xml && ! grep -rnE 'TODO|FIXME|NotImplementedError|placeholder|mock_url|except Exception:[[:space:]]*pass' backend/src Libraries \"Quality Control\" \"Stem Processing\" Mastering && test -z \"$(git diff --stat contracts/schemas.json)\"",
       "exit_code": 0,
       "stdout_tail": "CONTRACTS_LOCKED_OK; DRIFT_AUDIT_PASSED"
     }
   ],
   "drift_check_passed": true,
-  "drift_notes": "DRIFT-04 + CI fixes resolved: README.md and regenerated index.xml accurately document HTTP 401 (WWW-Authenticate: Bearer) for unconfigured SGM_API_KEY (zero 503 references); .github/workflows/ci.yml updated with uv venv --clear, macos-latest, cache-dependency-glob, -e ./backend[dev], and full -e ./backend install into backend/.venv for Lua soundfile/jsonschema/PROFILE_REGISTRY cross-language parity checks. reapack-index -c --strict passes with 0 failures and 0 warnings across 7 checked files / 5 packages in 4 categories."
+  "drift_notes": "DRIFT-04 fully closed: verified README.md and index.xml document HTTP 401 (zero 503 references), aligned CHANGELOG.md macos-latest runner with ci.yml, updated Libraries/SGM_Luthier_Core.lua @changelog so reapack-index --rebuild refreshed all 7 <source> URLs to 100% HEAD blob parity (Libraries/* at eaff98f including DRIFT-02 worker_client.lua fixes, Mastering/* at 177b0bc including DRIFT-01 profile fixes), and locked this invariant in both test_server_api.py and .github/workflows/ci.yml."
 }
