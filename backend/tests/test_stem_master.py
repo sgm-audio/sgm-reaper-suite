@@ -411,6 +411,8 @@ def test_helpers_validation_and_multiband_stem_export(tmp_path: Path) -> None:
 
 @pytest.mark.demucs
 def test_real_demucs_htdemucs_on_stereo_44k_clean(tmp_path: Path) -> None:
+    pytest.importorskip("torch")
+    pytest.importorskip("demucs")
     wav_path = WAV_DIR / "stereo_44k_clean.wav"
     in_info = sf.info(str(wav_path))
     out_wav = tmp_path / "master_demucs_44k.wav"

@@ -385,3 +385,15 @@ def test_server_contains_no_forbidden_references_or_dev_bypass() -> None:
     lowered = source.lower()
     for forbidden in ("rvc", "heartmula", "suno", "outbound", "scraper", "mock_url", "maaps_env"):
         assert forbidden not in lowered, f"Forbidden token found in server.py: {forbidden}"
+
+
+def test_docs_match_unconfigured_api_key_401_status() -> None:
+    repo_root = Path(__file__).resolve().parents[2]
+    readme = (repo_root / "README.md").read_text(encoding="utf-8")
+    index_xml = (repo_root / "index.xml").read_text(encoding="utf-8")
+
+    assert "503" not in readme, "README.md must not claim HTTP 503 for unconfigured SGM_API_KEY"
+    assert "503" not in index_xml, "index.xml must not claim HTTP 503 for unconfigured SGM_API_KEY"
+    assert "SGM_API_KEY" in readme and "401" in readme
+    assert "pedalboard fastapi python-multipart httpx uvicorn" not in readme
+

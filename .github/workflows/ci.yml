@@ -21,7 +21,7 @@ jobs:
         os:
           - ubuntu-latest
           - windows-latest
-          - macos-14
+          - macos-latest
 
     steps:
       - name: Checkout repository
@@ -31,12 +31,13 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
           python-version: "3.12"
 
       - name: Install backend and dev dependencies via uv
         shell: bash
         run: |
-          uv venv .venv --python 3.12
+          uv venv --clear .venv --python 3.12
           if [ "${{ runner.os }}" = "Windows" ]; then
             echo "${{ github.workspace }}/.venv/Scripts" >> "$GITHUB_PATH"
             VENV_PY=".venv/Scripts/python.exe"
@@ -44,13 +45,7 @@ jobs:
             echo "${{ github.workspace }}/.venv/bin" >> "$GITHUB_PATH"
             VENV_PY=".venv/bin/python"
           fi
-          uv pip install --python "$VENV_PY" \
-            -e "./backend[dev]" \
-            pedalboard \
-            fastapi \
-            python-multipart \
-            httpx \
-            uvicorn
+          uv pip install --python "$VENV_PY" -e "./backend[dev]"
 
       - name: Lint Python with ruff
         shell: bash
@@ -65,7 +60,6 @@ jobs:
       - name: Run full pytest suite with >= 80% coverage
         shell: bash
         env:
-          PYTHONPATH: backend
           PYTHONDONTWRITEBYTECODE: "1"
         run: >
           pytest backend/tests
@@ -90,16 +84,17 @@ jobs:
           lua5.4 -v
           luacheck --version
 
-      - name: Set up uv and jsonschema for cross-language parity checks
+      - name: Set up uv and backend for cross-language parity checks
         uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
+          cache-dependency-glob: "backend/pyproject.toml"
           python-version: "3.12"
 
-      - name: Install jsonschema
+      - name: Install backend into backend/.venv (jsonschema, soundfile, sgm-luthier)
         run: |
-          uv venv backend/.venv --python 3.12
-          uv pip install --python backend/.venv/bin/python jsonschema
+          uv venv --clear backend/.venv --python 3.12
+          uv pip install --python backend/.venv/bin/python -e "./backend"
 
       - name: Syntax check all Lua 5.4 scripts (luac5.4 -p)
         run: |

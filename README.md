@@ -50,7 +50,10 @@ git clone https://github.com/sgm-audio/sgm-reaper-suite.git
 cd sgm-reaper-suite
 
 uv venv .venv --python 3.12
-uv pip install --python .venv/bin/python -e "./backend[dev]" pedalboard fastapi python-multipart httpx uvicorn
+# Local CLI worker (includes pedalboard DSP runtime)
+uv pip install --python .venv/bin/python -e "./backend"
+# Or include the FastAPI server + dev/test extras:
+# uv pip install --python .venv/bin/python -e "./backend[dev]"
 ```
 
 To enable neural 4-stem separation with Demucs (`htdemucs`):
@@ -76,13 +79,14 @@ In REAPER, run **SGM Spectral Luthier Settings & Diagnostics UI**, select **Loca
 Run the hardened FastAPI worker on a GPU host (`cuda > mps > cpu` auto-selected; `PYTORCH_ENABLE_MPS_FALLBACK=1` is set automatically on Apple Silicon):
 
 ```bash
+uv pip install --python .venv/bin/python -e "./backend[server]"
 export SGM_API_KEY="replace-with-strong-random-secret"
 .venv/bin/uvicorn sgm_luthier.server:app --host 0.0.0.0 --port 8000
 ```
 
 Verified security and transport guarantees:
 
-- **Fail-closed Bearer auth**: Unconfigured `SGM_API_KEY` rejects protected routes (`503`); missing or invalid `Authorization: Bearer <token>` returns `401`.
+- **Fail-closed Bearer auth**: Unconfigured `SGM_API_KEY`, as well as missing or invalid `Authorization: Bearer <token>`, rejects all protected routes with `401` (`WWW-Authenticate: Bearer`).
 - **Strict route allowlist** (7 endpoints only):
   - `GET /health`
   - `POST /jobs/audit`
@@ -108,6 +112,6 @@ In REAPER, open **SGM Spectral Luthier Settings & Diagnostics UI**, choose **Rem
 - **`sgm-luthier` not found on macOS (Finder launch)**: macOS GUI apps do not inherit shell `PATH`. `worker_client.lua` automatically probes `/opt/homebrew/bin`, `/usr/local/bin`, and `~/.local/bin`, or you can set the full binary path in `SGM_Luthier_Settings.lua`.
 - **Windows console window flashing**: Local CLI launches use a hidden-window `wscript.exe` wrapper rather than a visible `cmd.exe` window.
 - **Stale heartbeat (`> 15s`) or job failure**: Open `SGM_Luthier_Settings.lua` and click **Copy Diagnostics** to inspect the last 50 secret-redacted log lines, and verify `sgm-luthier health --json` exits `0`.
-- **HTTP `401` or `503` in Remote GPU mode**: Verify `SGM_API_KEY` is exported in the server environment and matches the API key saved in `SGM_Luthier_Settings.lua`.
+- **HTTP `401` in Remote GPU mode**: Verify `SGM_API_KEY` is exported in the server environment and matches the API key saved in `SGM_Luthier_Settings.lua`.
 - **REAPER version error**: REAPER `>= 7.0` (embedded Lua 5.4) is required by `Libraries/SGM_Luthier_Core.lua`.
 - **MIDI or empty item selected**: Scripts reject invalid selections before opening an undo block, leaving the project undo history unchanged.

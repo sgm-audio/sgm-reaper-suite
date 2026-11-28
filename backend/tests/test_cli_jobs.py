@@ -450,3 +450,41 @@ def test_rotating_log_redacts_secrets_and_api_keys(tmp_path: Path) -> None:
     assert "my_secret_key_value" not in log_text
     assert "tok_secret_456" not in log_text
     assert "[REDACTED]" in log_text
+
+
+def test_pyproject_declares_runtime_server_dev_deps_and_demucs_marker() -> None:
+    import re
+    import tomllib
+
+    pyproject_path = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    data = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+
+    def _pkg_names(reqs: list[str]) -> set[str]:
+        names: set[str] = set()
+        for req in reqs:
+            match = re.match(r"^\s*([A-Za-z0-9_.-]+)", req)
+            if match:
+                names.add(match.group(1).lower())
+        return names
+
+    core_deps = _pkg_names(data["project"]["dependencies"])
+    assert "pedalboard" in core_deps
+
+    optional = data["project"]["optional-dependencies"]
+    assert "server" in optional
+    server_deps = _pkg_names(optional["server"])
+    assert {"fastapi", "python-multipart", "uvicorn"}.issubset(server_deps)
+
+    assert "dev" in optional
+    dev_raw = [r.strip().lower() for r in optional["dev"]]
+    dev_deps = _pkg_names(optional["dev"])
+    assert {"httpx", "pytest", "pytest-cov", "ruff"}.issubset(dev_deps)
+    has_server_extra = any(r.startswith("sgm-luthier[") and "server" in r for r in dev_raw)
+    assert has_server_extra or {"fastapi", "python-multipart", "uvicorn"}.issubset(dev_deps)
+
+    pytest_opts = data["tool"]["pytest"]["ini_options"]
+    markers = pytest_opts.get("markers", [])
+    assert any(str(m).startswith("demucs:") for m in markers)
+    pythonpath = pytest_opts.get("pythonpath", [])
+    assert "src" in pythonpath and "." in pythonpath
+
