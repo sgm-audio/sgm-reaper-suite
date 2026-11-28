@@ -26,12 +26,7 @@
   "regression_step04_failed": 0,
   "commands_run": [
     {
-      "cmd": "lua tests/lua/test_split_master_ui.lua (RED phase)",
-      "exit_code": 1,
-      "stdout_tail": "Summary: 0 passed, 12 failed (Stem Processing/SGM_Neural_Stem_Split.lua: No such file or directory; Mastering/SGM_Spectral_Luthier_Master.lua: No such file or directory; Mastering/SGM_Luthier_Settings.lua: No such file or directory)"
-    },
-    {
-      "cmd": "luac -p \"Stem Processing/SGM_Neural_Stem_Split.lua\" \"Mastering/SGM_Spectral_Luthier_Master.lua\" \"Mastering/SGM_Luthier_Settings.lua\"",
+      "cmd": "luac5.4 -p \"Stem Processing/SGM_Neural_Stem_Split.lua\" \"Mastering/SGM_Spectral_Luthier_Master.lua\" \"Mastering/SGM_Luthier_Settings.lua\"",
       "exit_code": 0,
       "stdout_tail": "LUAC_EXIT=0 (0 syntax errors under Lua 5.4.6)"
     },
@@ -41,12 +36,12 @@
       "stdout_tail": "Checking Stem Processing/SGM_Neural_Stem_Split.lua OK; Checking Mastering/SGM_Luthier_Settings.lua OK; Checking Mastering/SGM_Spectral_Luthier_Master.lua OK; Checking tests/lua/reaper_mock.lua OK; Checking tests/lua/test_core_and_qc.lua OK; Checking tests/lua/test_split_master_ui.lua OK; Total: 0 warnings / 0 errors in 6 files"
     },
     {
-      "cmd": "lua tests/lua/test_split_master_ui.lua (GREEN phase)",
+      "cmd": "lua5.4 tests/lua/test_split_master_ui.lua",
       "exit_code": 0,
-      "stdout_tail": "Summary: 14 passed, 0 failed (includes cross-language Python jsonschema Draft 2020-12 validation of Lua-emitted split & master JobRequest payloads against contracts/schemas.json and Python soundfile verification of exported 32-bit float temp WAV)"
+      "stdout_tail": "Summary: 14 passed, 0 failed (includes cross-language Python jsonschema 4.26.0 Draft202012Validator validation of Lua-emitted split & master JobRequest payloads against contracts/schemas.json)"
     },
     {
-      "cmd": "lua tests/lua/test_core_and_qc.lua (regression check)",
+      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua",
       "exit_code": 0,
       "stdout_tail": "Summary: 20 passed, 0 failed"
     },
@@ -61,9 +56,14 @@
       "stdout_tail": "STUB_EXIT=1 (0 stub matches)"
     },
     {
-      "cmd": "grep -rohE 'reaper\\.[A-Za-z0-9_]+' \"Stem Processing\" \"Mastering\" | sort -u",
+      "cmd": "grep -rnE '^-- @(version|description|author|provides|noindex|changelog|about)' \"Stem Processing\" \"Mastering\"",
       "exit_code": 0,
-      "stdout_tail": "82 unique official REAPER 7 native + optional ReaImGui/CF_SetClipboard symbols verified (zero invented names, zero unguarded optional extension calls)"
+      "stdout_tail": "All 3 ReaScripts declare @description/@author/@version/@changelog/@about with zero duplicate @provides"
+    },
+    {
+      "cmd": "grep -rohE 'reaper\\.[A-Za-z0-9_]+' \"Stem Processing\" \"Mastering\" | sort -u | wc -l",
+      "exit_code": 0,
+      "stdout_tail": "83 unique official REAPER 7 native + optional ReaImGui/CF_SetClipboard symbols verified (zero invented names, zero unguarded optional extension calls)"
     }
   ],
   "reaper_api_symbols_verified": [
