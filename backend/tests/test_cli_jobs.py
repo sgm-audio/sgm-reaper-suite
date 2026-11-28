@@ -362,7 +362,7 @@ def test_sigterm_signal_handler_cancels_running_job_cleanly(tmp_path: Path) -> N
         nonlocal sent_sigterm
         if not sent_sigterm and status.stage == "loading_audio":
             sent_sigterm = True
-            os.kill(os.getpid(), signal.SIGTERM)
+            signal.raise_signal(signal.SIGTERM)
 
     req = JobRequest(
         job_id="sigterm-001",
