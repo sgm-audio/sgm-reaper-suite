@@ -1,9 +1,11 @@
 {
   "step": "step_05",
   "status": "PASS",
+  "verified_at": "2026-11-28T11:37:28-08:00",
   "repo_root": "/home/antigravity/sgm-audio/sgm-reaper-suite",
-  "lua_runtime": "Lua 5.4.6 (/usr/bin/lua5.4, /usr/bin/luac5.4)",
+  "lua_runtime": "Lua 5.4.6 (/usr/bin/lua -> /usr/bin/lua5.4, /usr/bin/luac -> /usr/bin/luac5.4)",
   "luacheck_version": "1.1.2 (std=lua54)",
+  "python_jsonschema_version": "4.26.0 (Draft202012Validator)",
   "allowed_paths": [
     "Stem Processing/SGM_Neural_Stem_Split.lua",
     "Mastering/SGM_Spectral_Luthier_Master.lua",
@@ -14,56 +16,64 @@
   "git_diff_files": [
     "Mastering/SGM_Luthier_Settings.lua",
     "Mastering/SGM_Spectral_Luthier_Master.lua",
-    "Stem Processing/SGM_Neural_Stem_Split.lua",
     "build/receipts/step_05.json",
     "tests/lua/test_split_master_ui.lua"
   ],
+  "remediation": {
+    "finding_id": "DRIFT-01",
+    "summary": "Removed non-existent Streaming_Pop and Acoustic_Dynamic profiles from Master and Settings UI defaults; made backend-cached available_profiles authoritative without appending defaults; snapped stale ExtState default_profile values to a valid registered profile; added Lua/Python PROFILE_REGISTRY cross-language parity and health-cache authority tests."
+  },
   "red_exit_code": 1,
   "green_exit_code": 0,
-  "tests_passed": 14,
+  "tests_passed": 16,
   "tests_failed": 0,
   "regression_step04_passed": 20,
   "regression_step04_failed": 0,
   "commands_run": [
     {
-      "cmd": "luac5.4 -p \"Stem Processing/SGM_Neural_Stem_Split.lua\" \"Mastering/SGM_Spectral_Luthier_Master.lua\" \"Mastering/SGM_Luthier_Settings.lua\"",
+      "cmd": "lua tests/lua/test_split_master_ui.lua (DRIFT-01 RED phase)",
+      "exit_code": 1,
+      "stdout": "[FAIL] Cross-Language: Lua Master & Settings default profiles match Python PROFILE_REGISTRY exactly -> tests/lua/test_split_master_ui.lua:1419: Master UI must not expose non-existent Streaming_Pop\n[FAIL] DRIFT-01: Cached available_profiles is authoritative (no hardcoded appends, stale default snapped) -> tests/lua/test_split_master_ui.lua:1516: Master UI must only list cached available_profiles without appending defaults: expected 2, got 5\n\nSummary: 14 passed, 2 failed\nRED_EXIT=1"
+    },
+    {
+      "cmd": "luac -p \"Stem Processing/SGM_Neural_Stem_Split.lua\" \"Mastering/SGM_Spectral_Luthier_Master.lua\" \"Mastering/SGM_Luthier_Settings.lua\"",
       "exit_code": 0,
-      "stdout_tail": "LUAC_EXIT=0 (0 syntax errors under Lua 5.4.6)"
+      "stdout": "LUAC_EXIT=0"
     },
     {
       "cmd": "luacheck --no-color \"Stem Processing\" \"Mastering\" tests/lua",
       "exit_code": 0,
-      "stdout_tail": "Checking Stem Processing/SGM_Neural_Stem_Split.lua OK; Checking Mastering/SGM_Luthier_Settings.lua OK; Checking Mastering/SGM_Spectral_Luthier_Master.lua OK; Checking tests/lua/reaper_mock.lua OK; Checking tests/lua/test_core_and_qc.lua OK; Checking tests/lua/test_split_master_ui.lua OK; Total: 0 warnings / 0 errors in 6 files"
+      "stdout": "Checking Stem Processing/SGM_Neural_Stem_Split.lua OK\nChecking Mastering/SGM_Luthier_Settings.lua       OK\nChecking Mastering/SGM_Spectral_Luthier_Master.lua OK\nChecking tests/lua/reaper_mock.lua                OK\nChecking tests/lua/test_core_and_qc.lua           OK\nChecking tests/lua/test_split_master_ui.lua       OK\n\nTotal: 0 warnings / 0 errors in 6 files"
     },
     {
-      "cmd": "lua5.4 tests/lua/test_split_master_ui.lua",
+      "cmd": "lua tests/lua/test_split_master_ui.lua (GREEN phase)",
       "exit_code": 0,
-      "stdout_tail": "Summary: 14 passed, 0 failed (includes cross-language Python jsonschema 4.26.0 Draft202012Validator validation of Lua-emitted split & master JobRequest payloads against contracts/schemas.json)"
+      "stdout": "[PASS] Guard: Stem Split rejects empty selection, nil take, and MIDI item before undo block\n[PASS] Guard: Masterer rejects MIDI/empty items before undo block\n[PASS] Guard: Unmodified WAV passes [D_STARTOFFS, D_LENGTH] slice directly to JobRequest\n[PASS] Guard: Modified item (playrate/TakeFX/compressed) exports 32-bit float temp WAV cleanly\n[PASS] Stem Split: Missing ReaImGui fallback (0 nil crashes), folder depth sum==0, tempo-map immunity\n[PASS] Stem Split: Cancel mid-job creates 0 tracks, 0 items, 0 undo blocks, writes cancel.flag\n[PASS] Stem Split: Error injected mid-placement still balances PreventUIRefresh==0 & Undo_EndBlock2\n[PASS] Masterer: Fallback imports loudness-matched A/B track, saves MasterReceipt, prints table\n[PASS] Masterer: ReaImGui renders Before/After table on completion\n[PASS] Masterer: ReaImGui interactive flow & cancel mid-job creates 0 tracks/undo blocks\n[PASS] Settings UI: Missing ReaImGui fallback crashes 0 times & names exact ReaPack package 'ReaImGui'\n[PASS] Settings UI: Dockable ReaImGui, masked API key, health check, Copy Diagnostics (50 redacted)\n[PASS] Settings UI: Remote GPU API health check uses curl -K (never token on CLI) & cleans auth cfg\n[PASS] Cross-Language: Lua JobRequest (split & master) validates against contracts/schemas.json\n[PASS] Cross-Language: Lua Master & Settings default profiles match Python PROFILE_REGISTRY exactly\n[PASS] DRIFT-01: Cached available_profiles is authoritative (no defaults appended, stale snapped)\n\nSummary: 16 passed, 0 failed"
     },
     {
-      "cmd": "lua5.4 tests/lua/test_core_and_qc.lua",
+      "cmd": "lua tests/lua/test_core_and_qc.lua",
       "exit_code": 0,
-      "stdout_tail": "Summary: 20 passed, 0 failed"
+      "stdout": "Summary: 20 passed, 0 failed"
     },
     {
-      "cmd": "grep -rnE 'InsertMedia|C:/Temp|C:\\\\Temp|reapy|os\\.execute|ExecProcess\\([^,]+,\\s*[0-9]+\\)' \"Stem Processing\" \"Mastering\"",
+      "cmd": "grep -rnE 'Streaming_Pop|Acoustic_Dynamic' \"Stem Processing\" \"Mastering\"",
       "exit_code": 1,
-      "stdout_tail": "FORBIDDEN_EXIT=1 (0 forbidden matches)"
+      "stdout": "DRIFT01_GREP_EXIT=1 (0 matches)"
     },
     {
-      "cmd": "grep -rnE 'TODO|FIXME|NotImplementedError|placeholder|mock_url' \"Stem Processing\" \"Mastering\"",
+      "cmd": "grep -rnE 'InsertMedia|C:/Temp|C:\\\\Temp|reapy|os\\.execute|ExecProcess\\([^,]+,\\s*[0-9]+\\)|TODO|FIXME|NotImplementedError|placeholder|mock_url|asyncio\\.sleep|Math\\.random|except Exception:\\s*pass' \"Stem Processing\" \"Mastering\"",
       "exit_code": 1,
-      "stdout_tail": "STUB_EXIT=1 (0 stub matches)"
-    },
-    {
-      "cmd": "grep -rnE '^-- @(version|description|author|provides|noindex|changelog|about)' \"Stem Processing\" \"Mastering\"",
-      "exit_code": 0,
-      "stdout_tail": "All 3 ReaScripts declare @description/@author/@version/@changelog/@about with zero duplicate @provides"
+      "stdout": "AUDIT_GREP_EXIT=1 (0 forbidden/stub matches)"
     },
     {
       "cmd": "grep -rohE 'reaper\\.[A-Za-z0-9_]+' \"Stem Processing\" \"Mastering\" | sort -u | wc -l",
       "exit_code": 0,
-      "stdout_tail": "83 unique official REAPER 7 native + optional ReaImGui/CF_SetClipboard symbols verified (zero invented names, zero unguarded optional extension calls)"
+      "stdout": "83"
+    },
+    {
+      "cmd": "git status --short --untracked-files=all",
+      "exit_code": 0,
+      "stdout": " M Mastering/SGM_Luthier_Settings.lua\n M Mastering/SGM_Spectral_Luthier_Master.lua\n M build/receipts/step_05.json\n M tests/lua/test_split_master_ui.lua"
     }
   ],
   "reaper_api_symbols_verified": [
@@ -152,5 +162,5 @@
     "reaper.time_precise"
   ],
   "drift_check_passed": true,
-  "drift_notes": "All 5 files strictly inside ALLOWED_PATHS (zero modifications to Libraries/, backend/, contracts/, or reaper_mock.lua); 0 syntax errors under Lua 5.4.6 (luac -p); 0 warnings / 0 errors under luacheck (std=lua54); 14/14 Step 5 tests + 20/20 Step 4 regression tests pass; missing ReaImGui fallback verified with 0 nil crashes and explicit 'ReaImGui' ReaPack package guidance; exact folder depth sum 1+0+0+0+(-1)==0 verified; exact D_POSITION/D_LENGTH/D_PLAYRATE==1.0/C_BEATATTACHMODE==0 verified under simulated tempo-map shifts; mid-job cancel verified to create 0 tracks, 0 items, 0 undo blocks, and write cancel.flag; 0 InsertMedia calls, 0 hardcoded C:/Temp paths, 0 unmasked API keys in logs/console/CLI/diagnostics; Lua-serialized split & master JobRequest JSON validated strictly against contracts/schemas.json via Python jsonschema Draft202012Validator."
+  "drift_notes": "DRIFT-01 resolved and verified strictly within ALLOWED_PATHS (only Mastering/SGM_Spectral_Luthier_Master.lua, Mastering/SGM_Luthier_Settings.lua, tests/lua/test_split_master_ui.lua, and build/receipts/step_05.json modified). TDD RED exit=1 captured before fix; GREEN exit=0 after fix: 16/16 Step 5 tests pass (including cross-language Lua/Python PROFILE_REGISTRY runtime parity and health-cache authority test) + 20/20 Step 4 regression tests pass; 0 syntax errors under Lua 5.4.6; 0 warnings / 0 errors under luacheck (std=lua54); 0 matches for Streaming_Pop/Acoustic_Dynamic; 0 forbidden/stub patterns; 83 official REAPER 7 + guarded ReaImGui/CF_SetClipboard symbols verified."
 }

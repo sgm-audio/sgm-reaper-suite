@@ -26,8 +26,6 @@ local DEFAULT_PROFILES = {
   { name = "Streaming_Clean", target_lufs = -14.0, ceiling = -1.0 },
   { name = "Modern_Metal",    target_lufs = -8.0,  ceiling = -0.5 },
   { name = "Cinematic_Pop",   target_lufs = -11.0, ceiling = -1.0 },
-  { name = "Streaming_Pop",   target_lufs = -12.0, ceiling = -1.0 },
-  { name = "Acoustic_Dynamic", target_lufs = -16.0, ceiling = -1.0 },
 }
 
 local function load_core()
@@ -77,10 +75,19 @@ local function make_job_id(op)
   return string.format("%s-%d-%d", tostring(op), t, r)
 end
 
--- Load profile list from backend-populated ExtState config merged with defaults
+-- Load profile list from backend-populated ExtState config, falling back to registry defaults only when uncached
 local function load_available_profiles()
   local by_name = {}
   local list = {}
+
+  local function lookup_preset(name)
+    for j = 1, #DEFAULT_PROFILES do
+      if DEFAULT_PROFILES[j].name == name then
+        return DEFAULT_PROFILES[j].target_lufs, DEFAULT_PROFILES[j].ceiling
+      end
+    end
+    return -14.0, -1.0
+  end
 
   local function add_profile(name, lufs, ceiling)
     if type(name) ~= "string" or name == "" or by_name[name] then
@@ -95,37 +102,30 @@ local function load_available_profiles()
     list[#list + 1] = entry
   end
 
-  -- First inspect backend-fetched profile list cached in ExtState
+  -- Prefer backend-fetched profile list cached in ExtState (authoritative when present)
   local cached = Core.get_config("available_profiles", "")
   if cached ~= "" then
     local decoded = Core.json.decode(cached)
     if type(decoded) == "table" then
       for i = 1, #decoded do
         local pname = decoded[i]
-        local preset_lufs, preset_ceil = -14.0, -1.0
-        for j = 1, #DEFAULT_PROFILES do
-          if DEFAULT_PROFILES[j].name == pname then
-            preset_lufs = DEFAULT_PROFILES[j].target_lufs
-            preset_ceil = DEFAULT_PROFILES[j].ceiling
-            break
-          end
-        end
+        local preset_lufs, preset_ceil = lookup_preset(pname)
         add_profile(pname, preset_lufs, preset_ceil)
       end
     else
       for pname in cached:gmatch("[^,%s]+") do
-        add_profile(pname, -14.0, -1.0)
+        local preset_lufs, preset_ceil = lookup_preset(pname)
+        add_profile(pname, preset_lufs, preset_ceil)
       end
     end
   end
 
-  for i = 1, #DEFAULT_PROFILES do
-    local p = DEFAULT_PROFILES[i]
-    add_profile(p.name, p.target_lufs, p.ceiling)
+  if #list == 0 then
+    for i = 1, #DEFAULT_PROFILES do
+      local p = DEFAULT_PROFILES[i]
+      add_profile(p.name, p.target_lufs, p.ceiling)
+    end
   end
-
-  local cfg_default = Core.get_config("default_profile", "Streaming_Clean")
-  add_profile(cfg_default, -14.0, -1.0)
 
   return list, by_name
 end

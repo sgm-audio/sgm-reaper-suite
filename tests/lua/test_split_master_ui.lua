@@ -332,6 +332,8 @@ local function attach_imgui_mock(r, cfg)
     tables_rendered = {},
     progress_values = {},
     combo_open_for = nil,
+    combo_items = {},
+    combo_previews = {},
   }
   r._imgui = state
 
@@ -436,17 +438,25 @@ local function attach_imgui_mock(r, cfg)
     return false, v
   end
 
-  function r.ImGui_BeginCombo(_ctx, label, _preview)
-    if cfg.combo_select and cfg.combo_select[label] and state.frames == 1 then
+  function r.ImGui_BeginCombo(_ctx, label, preview)
+    state.combo_previews[label] = tostring(preview or "")
+    local want_select = cfg.combo_select and cfg.combo_select[label] and state.frames == 1
+    local want_inspect = cfg.inspect_combos and cfg.inspect_combos[label] and state.frames == 1
+    if want_select or want_inspect then
       state.combo_open_for = label
+      state.combo_items[label] = {}
       return true
     end
     return false
   end
 
   function r.ImGui_Selectable(_ctx, label, _selected)
-    if state.combo_open_for and cfg.combo_select[state.combo_open_for] == label then
-      return true
+    if state.combo_open_for then
+      local bucket = state.combo_items[state.combo_open_for]
+      bucket[#bucket + 1] = tostring(label)
+      if cfg.combo_select and cfg.combo_select[state.combo_open_for] == label then
+        return true
+      end
     end
     return false
   end
@@ -1366,6 +1376,170 @@ print(f"VALIDATED {len(sys.argv) - 1} JobRequest payloads against contracts/sche
   local ok_proc = proc:close()
   assert_true(ok_proc == true, "Python jsonschema validation failed: " .. tostring(out))
   assert_true(out:find("VALIDATED 2 JobRequest payloads", 1, true) ~= nil, "expected validation banner: " .. out)
+end)
+
+-- ============================================================================
+-- 6. DRIFT-01: Lua/Python PROFILE_REGISTRY Parity & Health-Cache Authority
+-- ============================================================================
+
+run_test("Cross-Language: Lua Master & Settings default profiles match Python PROFILE_REGISTRY exactly", function()
+  local tmp = make_temp_dir("sgm_profile_parity")
+  local src_wav = write_pcm16_wav(tmp .. "/mix.wav", 48000, 2, 0.5, 440.0, 0.2)
+  local dkjson = dofile("Libraries/lib/dkjson.lua")
+
+  -- 1) Capture default profile dropdown items from SGM_Spectral_Luthier_Master.lua
+  local r_master = new_extended_reaper({ resource_path = tmp .. "/res_master" })
+  local master_imgui = attach_imgui_mock(r_master, {
+    inspect_combos = { ["Profile"] = true },
+    close_on_frame = 2,
+  })
+  local tr = mock.add_track(r_master, "Mix")
+  local it = mock.add_item_to_track(r_master, tr, {
+    filename = src_wav,
+    position = 0.0,
+    length = 0.5,
+  })
+  mock.select_items(r_master, { it })
+  assert_eq(mock.run_script(r_master, MASTER_SCRIPT), nil, "master inspect run")
+  local master_profiles = master_imgui.combo_items["Profile"] or {}
+  assert_true(#master_profiles > 0, "master dropdown rendered profiles")
+
+  -- 2) Capture default profile dropdown items from SGM_Luthier_Settings.lua
+  local r_settings = new_extended_reaper({ resource_path = tmp .. "/res_settings" })
+  local settings_imgui = attach_imgui_mock(r_settings, {
+    inspect_combos = { ["Default Profile"] = true },
+    close_on_frame = 2,
+  })
+  assert_eq(mock.run_script(r_settings, SETTINGS_SCRIPT), nil, "settings inspect run")
+  local settings_profiles = settings_imgui.combo_items["Default Profile"] or {}
+  assert_true(#settings_profiles > 0, "settings dropdown rendered profiles")
+
+  -- Explicitly ensure non-existent profiles are absent in both Lua UIs
+  for _, p in ipairs(master_profiles) do
+    assert_true(p ~= "Streaming_Pop", "Master UI must not expose non-existent Streaming_Pop")
+    assert_true(p ~= "Acoustic_Dynamic", "Master UI must not expose non-existent Acoustic_Dynamic")
+  end
+  for _, p in ipairs(settings_profiles) do
+    assert_true(p ~= "Streaming_Pop", "Settings UI must not expose non-existent Streaming_Pop")
+    assert_true(p ~= "Acoustic_Dynamic", "Settings UI must not expose non-existent Acoustic_Dynamic")
+  end
+
+  -- 3) Cross-language check against Python backend PROFILE_REGISTRY
+  local py_bin = "backend/.venv/bin/python"
+  local fh_py = io.open(py_bin, "r")
+  if fh_py then
+    fh_py:close()
+  else
+    py_bin = "python3"
+  end
+
+  local payload_path = tmp .. "/lua_profiles.json"
+  write_file(payload_path, assert(dkjson.encode({
+    master = master_profiles,
+    settings = settings_profiles,
+  })))
+
+  local py_script = [[
+import ast, json, sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path("backend/src").resolve()))
+try:
+    from sgm_luthier.profiles import PROFILE_REGISTRY, get_profile
+    backend_profiles = list(PROFILE_REGISTRY.keys())
+    runtime_verified = True
+except ModuleNotFoundError:
+    tree = ast.parse(Path("backend/src/sgm_luthier/profiles.py").read_text(encoding="utf-8"))
+    backend_profiles = None
+    for node in tree.body:
+        if (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "PROFILE_REGISTRY"
+        ):
+            backend_profiles = [k.value for k in node.value.keys]
+            break
+        if isinstance(node, ast.Assign):
+            for tgt in node.targets:
+                if isinstance(tgt, ast.Name) and tgt.id == "PROFILE_REGISTRY":
+                    backend_profiles = [k.value for k in node.value.keys]
+                    break
+    assert backend_profiles, "Failed to extract PROFILE_REGISTRY from profiles.py"
+    runtime_verified = False
+
+lua_data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+master_list = lua_data["master"]
+settings_list = lua_data["settings"]
+
+assert len(master_list) == len(set(master_list)), f"Duplicate profiles in Master UI: {master_list}"
+assert len(settings_list) == len(set(settings_list)), f"Duplicate profiles in Settings UI: {settings_list}"
+assert set(master_list) == set(backend_profiles), (
+    f"Master UI profiles {sorted(master_list)} != backend PROFILE_REGISTRY {sorted(backend_profiles)}"
+)
+assert set(settings_list) == set(backend_profiles), (
+    f"Settings UI profiles {sorted(settings_list)} != backend PROFILE_REGISTRY {sorted(backend_profiles)}"
+)
+if runtime_verified:
+    for pname in set(master_list) | set(settings_list):
+        resolved = get_profile(pname)
+        assert resolved.name == pname
+print(f"PROFILE_PARITY_OK backend={sorted(backend_profiles)} runtime={runtime_verified}")
+]]
+  local parity_script = tmp .. "/check_profile_parity.py"
+  write_file(parity_script, py_script)
+  local cmd = string.format("%s -B '%s' '%s' 2>&1", py_bin, parity_script, payload_path)
+  local proc = assert(io.popen(cmd, "r"))
+  local out = proc:read("*a")
+  local ok_proc = proc:close()
+  assert_true(ok_proc == true, "Python PROFILE_REGISTRY parity failed: " .. tostring(out))
+  assert_true(out:find("PROFILE_PARITY_OK", 1, true) ~= nil, "expected PROFILE_PARITY_OK banner: " .. tostring(out))
+end)
+
+run_test("DRIFT-01: Cached available_profiles is authoritative (no defaults appended, stale snapped)", function()
+  local tmp = make_temp_dir("sgm_profile_cache")
+  local src_wav = write_pcm16_wav(tmp .. "/mix.wav", 48000, 2, 0.5, 440.0, 0.2)
+  local cached_json = '["Modern_Metal","Streaming_Clean"]'
+
+  -- 1) Master UI respects cached available_profiles exclusively and ignores stale default_profile
+  local r_master = new_extended_reaper({ resource_path = tmp .. "/res_master" })
+  r_master.SetExtState("SGM_Luthier", "available_profiles", cached_json, true)
+  r_master.SetExtState("SGM_Luthier", "default_profile", "Streaming_Pop", true)
+  local master_imgui = attach_imgui_mock(r_master, {
+    inspect_combos = { ["Profile"] = true },
+    close_on_frame = 2,
+  })
+  local tr = mock.add_track(r_master, "Mix")
+  local it = mock.add_item_to_track(r_master, tr, {
+    filename = src_wav,
+    position = 0.0,
+    length = 0.5,
+  })
+  mock.select_items(r_master, { it })
+  assert_eq(mock.run_script(r_master, MASTER_SCRIPT), nil, "master cached inspect run")
+  local m_items = master_imgui.combo_items["Profile"] or {}
+  assert_eq(#m_items, 2, "Master UI must only list cached available_profiles without appending defaults")
+  assert_eq(m_items[1], "Modern_Metal", "Master UI first cached profile")
+  assert_eq(m_items[2], "Streaming_Clean", "Master UI second cached profile")
+  assert_eq(master_imgui.combo_previews["Profile"], "Modern_Metal", "Master UI snaps stale default to valid profile")
+
+  -- 2) Settings UI respects cached available_profiles exclusively and snaps stale default_profile
+  local r_settings = new_extended_reaper({ resource_path = tmp .. "/res_settings" })
+  r_settings.SetExtState("SGM_Luthier", "available_profiles", cached_json, true)
+  r_settings.SetExtState("SGM_Luthier", "default_profile", "Streaming_Pop", true)
+  local settings_imgui = attach_imgui_mock(r_settings, {
+    inspect_combos = { ["Default Profile"] = true },
+    close_on_frame = 2,
+  })
+  assert_eq(mock.run_script(r_settings, SETTINGS_SCRIPT), nil, "settings cached inspect run")
+  local s_items = settings_imgui.combo_items["Default Profile"] or {}
+  assert_eq(#s_items, 2, "Settings UI must only list cached available_profiles without appending defaults")
+  assert_eq(s_items[1], "Modern_Metal", "Settings UI first cached profile")
+  assert_eq(s_items[2], "Streaming_Clean", "Settings UI second cached profile")
+  assert_eq(
+    settings_imgui.combo_previews["Default Profile"],
+    "Modern_Metal",
+    "Settings UI snaps stale default to valid profile"
+  )
 end)
 
 -- Summary

@@ -18,8 +18,6 @@ local DEFAULT_PROFILE_LIST = {
   "Streaming_Clean",
   "Modern_Metal",
   "Cinematic_Pop",
-  "Streaming_Pop",
-  "Acoustic_Dynamic",
 }
 
 local HEALTH_TIMEOUT_SEC = 10.0
@@ -255,6 +253,16 @@ local function launch_health_check(state)
             Core.set_config("available_profiles", encoded_profs)
           end
           state.profiles = parsed.profiles
+          local found_cur = false
+          for i = 1, #state.profiles do
+            if state.profiles[i] == state.default_profile then
+              found_cur = true
+              break
+            end
+          end
+          if not found_cur then
+            state.default_profile = state.profiles[1]
+          end
         end
         finish_health(string.format("OK (%s) | v%s | device=%s", state.mode, ver, dev))
         Core.log("INFO", "Health check passed: " .. state.health_status)
@@ -292,13 +300,26 @@ local function load_profile_choices()
     local decoded = Core.json.decode(cached)
     if type(decoded) == "table" then
       for i = 1, #decoded do add(decoded[i]) end
+    else
+      for pname in cached:gmatch("[^,%s]+") do add(pname) end
     end
   end
-  for i = 1, #DEFAULT_PROFILE_LIST do
-    add(DEFAULT_PROFILE_LIST[i])
+
+  if #out == 0 then
+    for i = 1, #DEFAULT_PROFILE_LIST do
+      add(DEFAULT_PROFILE_LIST[i])
+    end
   end
-  add(Core.get_config("default_profile", "Streaming_Clean"))
   return out
+end
+
+local function resolve_valid_default_profile(profiles, configured)
+  for i = 1, #profiles do
+    if profiles[i] == configured then
+      return configured
+    end
+  end
+  return profiles[1] or "Streaming_Clean"
 end
 
 local function save_settings(state)
@@ -358,6 +379,7 @@ local function main()
     return
   end
 
+  local profiles = load_profile_choices()
   local state = {
     active = true,
     ctx = ctx,
@@ -365,10 +387,10 @@ local function main()
     cli_path = Core.get_config("cli_path", ""),
     remote_url = Core.get_config("remote_url", ""),
     api_token = Core.get_config("api_token", ""),
-    default_profile = Core.get_config("default_profile", "Streaming_Clean"),
+    default_profile = resolve_valid_default_profile(profiles, Core.get_config("default_profile", "Streaming_Clean")),
     default_ceiling = clamp(Core.get_number_config("default_ceiling_dbtp", -1.0), -24.0, 0.0),
     log_enabled = Core.get_bool_config("log_enabled", true),
-    profiles = load_profile_choices(),
+    profiles = profiles,
     health_in_flight = false,
     health_status = "Not checked yet.",
     status_banner = "",
